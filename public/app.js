@@ -376,6 +376,7 @@
     }
 
     // Hydrate profile hero & form
+    renderOnboardingChecklist();
     const initials = currentUser.name
       .split(/\s+/)
       .map((p) => p[0])
@@ -437,7 +438,18 @@
 
     const container = document.getElementById("discoverResults");
     if (!data.layer1.length && !data.layer2.length) {
-      container.innerHTML = `<div class="empty-state">No matches found. Try clearing your filter or syncing more contacts.</div>`;
+      container.innerHTML = `
+        <div class="empty-state">
+          <div><strong>No matches yet for ${searchQuery.trim() ? `"${escapeHtml(searchQuery)}"` : "your circle"}.</strong></div>
+          <div class="muted" style="margin-top:4px;">Invite a classmate or post an Open Need so your Layer 1 &amp; Layer 2 circle can help you!</div>
+          <div class="empty-state-actions">
+            ${searchQuery.trim() ? `<button type="button" class="btn btn-ghost btn-sm" id="emptyClearSearchBtn">Clear Search</button>` : ""}
+            <button type="button" class="btn btn-primary btn-sm" data-onboard-go="profile">Invite a Classmate</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-onboard-go="need">Post an Open Need</button>
+          </div>
+        </div>`;
+      const clr = document.getElementById("emptyClearSearchBtn");
+      if (clr) clr.onclick = () => document.getElementById("clearSearchBtn").click();
       return;
     }
 
@@ -515,6 +527,54 @@
     container.innerHTML = html;
   }
 
+  function renderOnboardingChecklist() {
+    const el = document.getElementById("onboardingCard");
+    if (!el || !currentUser) return;
+    if (localStorage.getItem("connec_hide_onboard") === "1") {
+      el.classList.add("hidden");
+      return;
+    }
+    const step1Done = currentUser.layer1Count >= 2;
+    const step2Done = currentUser.layer2Count >= 1;
+    const step3Done = currentUser.weeklyUsed >= 1;
+    if (step1Done && step2Done && step3Done) {
+      el.classList.add("hidden");
+      return;
+    }
+    const doneCount = [step1Done, step2Done, step3Done].filter(Boolean).length;
+    el.classList.remove("hidden");
+    el.innerHTML = `
+      <div class="onboard-head">
+        <div>
+          <div class="onboard-title">Quick Start · ${doneCount}/3 done</div>
+          <div class="muted">Follow these 3 quick steps to unlock the power of your alumni circle.</div>
+        </div>
+        <button type="button" class="icon-btn" id="dismissOnboardBtn" aria-label="Dismiss guide">✕</button>
+      </div>
+      <div class="onboard-steps">
+        <div class="onboard-step ${step1Done ? "done" : ""}">
+          <span>${step1Done ? "✓" : "1."} Invite classmates to Layer 1</span>
+          ${step1Done ? "" : `<button type="button" class="btn btn-primary btn-sm" data-onboard-go="profile">Invite</button>`}
+        </div>
+        <div class="onboard-step ${step2Done ? "done" : ""}">
+          <span>${step2Done ? "✓" : "2."} Sync &amp; tag phone contacts</span>
+          ${step2Done ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-onboard-go="sync">Contacts</button>`}
+        </div>
+        <div class="onboard-step ${step3Done ? "done" : ""}">
+          <span>${step3Done ? "✓" : "3."} Post what you need help with</span>
+          ${step3Done ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-onboard-go="need">Post Need</button>`}
+        </div>
+      </div>
+    `;
+    const dis = document.getElementById("dismissOnboardBtn");
+    if (dis) {
+      dis.onclick = () => {
+        localStorage.setItem("connec_hide_onboard", "1");
+        el.classList.add("hidden");
+      };
+    }
+  }
+
   // ---------- Open Needs (2-layer circle + voluntary help) ----------
   let pendingOfferNeed = null;
 
@@ -522,7 +582,14 @@
     const { needs } = await api("/api/needs");
     const el = document.getElementById("needsList");
     if (!needs.length) {
-      el.innerHTML = `<div class="empty-state">No open needs in your Layer 1 or Layer 2 circle yet. Post one so your network can help!</div>`;
+      el.innerHTML = `
+        <div class="empty-state">
+          <div><strong>No open needs in your circle yet.</strong></div>
+          <div class="muted" style="margin-top:4px;">Ask what you're stuck on — your Layer 1 &amp; Layer 2 network can volunteer or recommend someone!</div>
+          <div class="empty-state-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-onboard-go="need">+ Post Your First Need</button>
+          </div>
+        </div>`;
       return;
     }
     needsCache.clear();
@@ -577,7 +644,14 @@
     const { intros } = await api("/api/intros");
     const el = document.getElementById("inboxContent");
     if (!intros.length) {
-      el.innerHTML = `<div class="empty-state">No intro requests yet for <strong>${escapeHtml(currentUser.name)}</strong>.</div>`;
+      el.innerHTML = `
+        <div class="empty-state">
+          <div><strong>Your warm-intro inbox is clear.</strong></div>
+          <div class="muted" style="margin-top:4px;">When you request an intro or vouch for a classmate, every step appears right here.</div>
+          <div class="empty-state-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-onboard-go="discover">Find Someone in Discover</button>
+          </div>
+        </div>`;
       return;
     }
     const order = ["pending_connector", "pending_target", "accepted", "completed", "graduated"];
@@ -1901,6 +1975,28 @@
       }
     };
   }
+
+  // Show/hide password toggle + Quick Start action delegation
+  document.addEventListener("click", (e) => {
+    const pwBtn = e.target.closest("[data-toggle-pw]");
+    if (pwBtn) {
+      const inp = document.getElementById(pwBtn.dataset.togglePw);
+      if (!inp) return;
+      const isHidden = inp.type === "password";
+      inp.type = isHidden ? "text" : "password";
+      pwBtn.textContent = isHidden ? "Hide" : "Show";
+      return;
+    }
+    const goBtn = e.target.closest("[data-onboard-go]");
+    if (goBtn) {
+      const dest = goBtn.dataset.onboardGo;
+      if (dest === "need") {
+        document.getElementById("needModal").classList.remove("hidden");
+      } else {
+        switchTab(dest);
+      }
+    }
+  });
 
   populateSignupPickers();
   bootstrap();
