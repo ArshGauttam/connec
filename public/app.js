@@ -1722,6 +1722,77 @@
     toast("All alerts marked read.");
   };
 
+  // 1-Click Invite directly from Phonebook (native Contact Picker API)
+  const inviteFromPhonebookBtn = document.getElementById("inviteFromPhonebookBtn");
+  if (inviteFromPhonebookBtn) {
+    inviteFromPhonebookBtn.onclick = async () => {
+      if (!("contacts" in navigator && "ContactsManager" in window)) {
+        toast("Phonebook picker works on Android Chrome. Opening Contact Sync so you can paste or import a .vcf file!");
+        switchTab("sync");
+        return;
+      }
+      try {
+        const picked = await navigator.contacts.select(["name", "tel"], { multiple: false });
+        if (!picked || !picked.length) return;
+        const c = picked[0];
+        const name = (c.name && c.name[0]) || "Friend";
+        const phone = c.tel && c.tel[0];
+        if (!phone) return toast("Selected contact has no phone number.");
+
+        // 1. Save privately & check if already on Connec
+        const syncRes = await api("/api/contacts/sync", {
+          method: "POST",
+          body: JSON.stringify({ contacts: [{ name, phone, tags: [] }] }),
+        });
+
+        if (syncRes.matched && syncRes.matched.length) {
+          toast(`${syncRes.matched[0].name} is already on Connec — connected on Layer 1!`);
+          await refreshAll();
+          return;
+        }
+
+        // 2. Find saved contact record and auto-generate single-use invite
+        const { contacts } = await api("/api/contacts");
+        const normDigits = phone.replace(/\D/g, "").slice(-10);
+        const saved = contacts.find((row) => (row.phone || "").replace(/\D/g, "").slice(-10) === normDigits);
+        if (!saved) return toast("Saved contact — open Contact Sync to send invite.");
+
+        const inv = await api(`/api/contacts/${saved.id}/invite`, { method: "POST" });
+        const shareUrl = `${window.location.origin}/?invite=${encodeURIComponent(inv.code)}`;
+        const msg = `Hey ${name}, join my trusted alumni circle on Connec! Use my personal invite link to connect directly on Layer 1: ${shareUrl}`;
+
+        // 3. Open native Share sheet (or show WhatsApp link box)
+        const box = document.getElementById("latestInviteBox");
+        if (box) {
+          const waUrl = `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`;
+          box.classList.remove("hidden");
+          box.innerHTML = `
+            <div><strong>Invite ready for ${escapeHtml(name)}!</strong> Code: <code>${escapeHtml(inv.code)}</code></div>
+            <div class="muted" style="word-break:break-all;">${escapeHtml(shareUrl)}</div>
+            <div class="invite-share-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="copyPhonebookInvBtn">Copy Link</button>
+              <a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="${waUrl}" target="_blank" rel="noopener">Send on WhatsApp</a>
+            </div>
+          `;
+          box.querySelector("#copyPhonebookInvBtn").onclick = async () => {
+            try { await navigator.clipboard.writeText(shareUrl); toast("Invite link copied!"); } catch { toast(shareUrl); }
+          };
+        }
+
+        if (navigator.share) {
+          await navigator.share({ title: "Join me on Connec", text: msg, url: shareUrl }).catch(() => {});
+        } else {
+          try { await navigator.clipboard.writeText(shareUrl); } catch {}
+          toast(`Invite ready for ${name}! Link copied.`);
+        }
+
+        await refreshAll();
+      } catch (err) {
+        toast(err.message || "Contact selection cancelled.");
+      }
+    };
+  }
+
   // Invites (dedicated Profile & Invite section)
   const invitePersonForm = document.getElementById("invitePersonForm");
   if (invitePersonForm) {
