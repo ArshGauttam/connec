@@ -1,13 +1,13 @@
 {
-  "name": "Connec — Alumni Warm-Intro Network",
-  "short_name": "Connec",
-  "description": "Turn phone contacts and alumni circles into a privacy-safe, double-opt-in warm-intro network.",
+  "name": "connec — Warm intros, through people you trust",
+  "short_name": "connec",
+  "description": "People open doors. Profiles don't. Warm intros through people you trust.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f2f2f7",
-  "theme_color": "#0a8754",
+  "background_color": "#f2f2f2",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "/icon.svg",

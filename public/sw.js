@@ -1,4 +1,4 @@
-const CACHE_NAME = "connec-pwa-v20";
+const CACHE_NAME = "connec-pwa-v21";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -6,9 +6,6 @@ const STATIC_ASSETS = [
   "/app.js",
   "/manifest.json",
   "/icon.svg",
-  "/assets/hero-network.jpg",
-  "/assets/discover-banner.jpg",
-  "/assets/card-aura.jpg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -31,7 +28,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
 
-  // Always network-first for live API calls
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(
       fetch(event.request).catch(
@@ -45,7 +41,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for app shell
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

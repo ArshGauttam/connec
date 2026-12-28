@@ -256,6 +256,11 @@
   }
 
   // ---------- Auth Flow ----------
+  function pairBadge(otherInitial) {
+    const ch = escapeHtml((otherInitial || "?").trim().charAt(0).toUpperCase() || "?");
+    return `<div class="pair-badge" aria-hidden="true"><span class="pb-you">Y</span><span class="pb-other">${ch}</span></div>`;
+  }
+
   async function loadConfig() {
     try {
       const cfg = await api("/api/config");
@@ -263,8 +268,8 @@
     } catch {
       demoMode = false;
     }
-    const demoBox = document.querySelector(".demo-box");
-    if (demoBox) demoBox.classList.toggle("hidden", !demoMode);
+    const toggleBtn = document.getElementById("toggleDemoBtn");
+    if (toggleBtn) toggleBtn.classList.toggle("hidden", !demoMode);
     const headerSel = document.getElementById("headerRoleSelect");
     if (headerSel) headerSel.classList.toggle("hidden", !demoMode);
   }
@@ -350,24 +355,22 @@
 
   function renderHeader() {
     if (!currentUser) return;
-    document.getElementById("schoolBadge").textContent = currentUser.school;
-    document.getElementById("userSubtitle").textContent = `${currentUser.name} · ${currentUser.batch} · ${currentUser.role}`;
-
-    document.getElementById("statsStrip").innerHTML = `
-      <div class="metric"><span class="metric-val">${currentUser.layer1Count}</span><span class="metric-lbl">Layer 1 Direct</span></div>
-      <div class="metric"><span class="metric-val">${currentUser.layer2Count}</span><span class="metric-lbl">Layer 2 Reach</span></div>
-      <div class="metric"><span class="metric-val">${currentUser.score} pts</span><span class="metric-lbl">Connector Score</span></div>
-      <div class="metric"><span class="metric-val">${currentUser.weeklyCap - currentUser.weeklyUsed}/${currentUser.weeklyCap}</span><span class="metric-lbl">Weekly Asks Left</span></div>
-      <div class="metric"><span class="metric-val">${currentUser.invitesLeft}</span><span class="metric-lbl">Invites Left</span></div>
-    `;
+    const sb = document.getElementById("sidebarUserInfo");
+    if (sb) {
+      sb.innerHTML = `<strong>${escapeHtml(currentUser.name)}</strong><br/>${escapeHtml(currentUser.batch)} · ${currentUser.score} pts`;
+    }
 
     const nb = document.getElementById("notifBadge");
-    nb.textContent = currentUser.unreadNotifications;
-    nb.classList.toggle("hidden", currentUser.unreadNotifications === 0);
+    if (nb) {
+      nb.textContent = currentUser.unreadNotifications;
+      nb.classList.toggle("hidden", currentUser.unreadNotifications === 0);
+    }
 
     const ib = document.getElementById("inboxBadge");
-    ib.textContent = currentUser.pendingActions;
-    ib.classList.toggle("hidden", currentUser.pendingActions === 0);
+    if (ib) {
+      ib.textContent = currentUser.pendingActions;
+      ib.classList.toggle("hidden", currentUser.pendingActions === 0);
+    }
 
     const bib = document.getElementById("bottomInboxBadge");
     if (bib) {
@@ -394,7 +397,7 @@
         <div class="pstat"><div class="pstat-val">${currentUser.layer1Count}</div><div class="pstat-lbl">Layer 1</div></div>
         <div class="pstat"><div class="pstat-val">${currentUser.layer2Count}</div><div class="pstat-lbl">Layer 2</div></div>
         <div class="pstat"><div class="pstat-val">${currentUser.score}</div><div class="pstat-lbl">Score</div></div>
-        <div class="pstat"><div class="pstat-val">${currentUser.invitesLeft}</div><div class="pstat-lbl">Invites Left</div></div>
+        <div class="pstat"><div class="pstat-val">${currentUser.invitesLeft}</div><div class="pstat-lbl">Invites</div></div>
       `;
     }
 
@@ -455,27 +458,23 @@
 
     let html = "";
     if (data.layer1.length) {
-      html += `<div><div class="group-title">Layer 1 · Direct Connections (${data.layer1.length})</div><div class="result-grid">`;
+      html += `<div><div class="group-title">Direct contacts · Layer 1 (${data.layer1.length})</div><div class="card-grid">`;
       html += data.layer1
         .map(
           (u) => `
           <div class="person-card">
             <div>
-              <div class="person-head">
-                <div>
-                  <div class="person-name">${escapeHtml(u.name)}</div>
-                  <div class="person-role">${escapeHtml(u.role)}${u.organization ? ` · <strong>${escapeHtml(u.organization)}</strong>` : ""} · ${escapeHtml(u.city)}</div>
-                </div>
-                <span class="badge ${u.origin === "graduated" ? "badge-grad" : "badge-l1"}">
-                  ${u.origin === "graduated" ? "Graduated L1" : u.origin === "contact_sync" ? "Synced L1" : escapeHtml(u.batch)}
-                </span>
-              </div>
-              <div class="tag-row">${(u.skills || []).slice(0, 4).map((s) => `<span class="tag">${escapeHtml(s)}</span>`).join("")}</div>
+              <div class="person-name">${escapeHtml(u.name)}</div>
+              <div class="person-role">${escapeHtml(u.role)}${u.organization ? ` · ${escapeHtml(u.organization)}` : ""} · ${escapeHtml(u.city)}</div>
             </div>
-            <div class="card-actions">
-              <span class="muted">${escapeHtml(u.email)}</span>
-              ${u.snoozed ? `<span class="badge badge-snooze">Snoozed</span>` : `<span class="badge badge-l1">Direct</span>`}
+            <div class="path-pills">
+              <span class="pp-you">You</span>
+              <span class="pp-dash"></span>
+              <span class="pp-mid">${u.origin === "graduated" ? "Graduated" : "Direct"}</span>
+              <span class="pp-dash"></span>
+              <span class="pp-hidden">${escapeHtml(u.batch)}</span>
             </div>
+            <div class="tag-row">${(u.skills || []).slice(0, 3).map((s) => `<span class="tag">${escapeHtml(s)}</span>`).join("")}</div>
           </div>`
         )
         .join("");
@@ -484,41 +483,36 @@
 
     if (data.layer2.length) {
       discoverCache.clear();
-      html += `<div><div class="group-title">Layer 2 · Blind Warm-Intro Paths (${data.layer2.length})</div><div class="result-grid">`;
+      html += `<div><div class="group-title">Two steps away · Layer 2 (${data.layer2.length})</div><div class="card-grid">`;
       html += data.layer2
         .map((u) => {
           discoverCache.set(u.targetId, u);
           const firstCon = u.connectors[0];
           const labelMap = {
-            pending_connector: "Pending Connector",
-            pending_target: "Pending L2 Opt-In",
-            accepted: "Identity Unlocked",
-            completed: "Rated Helpful",
-            graduated: "Graduated",
+            pending_connector: "Pending connector →",
+            pending_target: "Waiting on expert →",
+            accepted: "You’re connected →",
+            completed: "Open chat →",
+            graduated: "Layer 1 connected →",
           };
           const actionHtml = u.existingIntro
-            ? `<button class="btn btn-ghost btn-sm" data-goto-inbox="1">${labelMap[u.existingIntro.status] || "View"} →</button>`
-            : `<button class="btn btn-primary btn-sm" data-request-id="${escapeHtml(u.targetId)}">Request Intro</button>`;
+            ? `<button class="btn btn-outline btn-block" data-goto-inbox="1">${labelMap[u.existingIntro.status] || "View in inbox →"}</button>`
+            : `<button class="btn btn-primary btn-block" data-request-id="${escapeHtml(u.targetId)}">Ask ${escapeHtml(firstCon.name.split(" ")[0])} for an intro</button>`;
 
           return `
-            <div class="person-card ${u.revealed ? "" : "blind"}">
+            <div class="person-card">
               <div>
-                <div class="person-head">
-                  <div>
-                    <div class="person-name">${escapeHtml(u.displayName)}</div>
-                    <div class="person-role">${u.organization ? `<strong>${escapeHtml(u.organization)}</strong> · ` : ""}${escapeHtml(u.city)} · ${escapeHtml(u.domain)}</div>
-                  </div>
-                  <span class="badge ${u.isAlumni ? "badge-l2" : "badge-ext"}">${u.isAlumni ? "Alumni L2" : "External"}</span>
-                </div>
-                <div class="tag-row">${(u.skills || []).slice(0, 4).map((s) => `<span class="tag">${escapeHtml(s)}</span>`).join("")}</div>
-                <div class="path-line">
-                  Via <strong>${escapeHtml(firstCon.name)}</strong> (${escapeHtml(firstCon.batch)})${u.connectors.length > 1 ? ` +${u.connectors.length - 1} more path` : ""}
-                </div>
+                <div class="person-name">${escapeHtml(u.revealed ? u.displayName : u.blindTitle)}</div>
+                <div class="person-role">${escapeHtml(u.domain)}${u.revealed ? ` · ${escapeHtml(u.city)}` : ", hidden until approved"}</div>
               </div>
-              <div class="card-actions">
-                <span class="muted">${u.revealed ? escapeHtml(u.email) : "Double opt-in required"}</span>
-                ${actionHtml}
+              <div class="path-pills">
+                <span class="pp-you">You</span>
+                <span class="pp-dash"></span>
+                <span class="pp-mid">${escapeHtml(firstCon.name.split(" ")[0])}</span>
+                <span class="pp-dash"></span>
+                <span class="pp-hidden">${u.revealed ? escapeHtml(u.displayName.split(" ")[0]) : "Hidden"}</span>
               </div>
+              ${actionHtml}
             </div>`;
         })
         .join("");
@@ -618,21 +612,13 @@
         }
 
         return `
-        <div class="intro-card">
-          <div class="intro-top">
-            <div>
-              <strong>${escapeHtml(n.title)}</strong>
-              <div class="intro-chain">
-                ${escapeHtml(n.authorName)} (${escapeHtml(n.authorBatch)}) · ${escapeHtml(n.domain)}
-              </div>
-            </div>
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              ${relBadge}
-              <span class="badge ${n.status === "open" ? "badge-ext" : "badge-l1"}">${n.status === "open" ? "Open" : "Solved"}</span>
-            </div>
+        <div class="need-card">
+          <div>
+            ${pairBadge(n.relation === "self" ? "Y" : n.authorName)}
+            <div class="person-name" style="font-size:18px;">${escapeHtml(n.title)}</div>
+            <div class="person-role">${escapeHtml(n.domain)}, ${escapeHtml(n.relation === "layer2" && !n.revealed ? `via ${n.connectorName}` : n.authorName)}</div>
           </div>
           <p class="muted">${escapeHtml(n.details)}</p>
-          ${n.relation === "layer2" && !n.revealed ? `<div class="path-line">Identity stays blind until you offer to help or connect via <strong>${escapeHtml(n.connectorName)}</strong> (${escapeHtml(n.connectorBatch)}).</div>` : ""}
           ${actionHtml ? `<div class="intro-actions">${actionHtml}</div>` : ""}
         </div>`;
       })
@@ -768,10 +754,10 @@
 
     // Subtle concentric orbit rings
     const ringsSvg = `
-      <circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="#e2dfd6" stroke-width="1" stroke-dasharray="3 6" />
-      <circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="#e2dfd6" stroke-width="1" stroke-dasharray="2 7" opacity="0.85" />
-      <circle class="graph-pulse" cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#0d7a5f" stroke-width="2" />
-      <circle class="graph-pulse delay" cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#0d7a5f" stroke-width="1.5" />
+      <circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="#e2e2e2" stroke-width="1" stroke-dasharray="3 6" />
+      <circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="#e2e2e2" stroke-width="1" stroke-dasharray="2 7" opacity="0.9" />
+      <circle class="graph-pulse" cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#000000" stroke-width="2" />
+      <circle class="graph-pulse delay" cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#000000" stroke-width="1.5" />
     `;
 
     // Connected node set for selected highlight
@@ -787,11 +773,11 @@
         if (!p1 || !p2) return "";
         const isMe = e.a === currentUser.id || e.b === currentUser.id;
         const isSelectedEdge = e.a === selectedNodeId || e.b === selectedNodeId;
-        const color = e.origin === "graduated" ? "#275dad" : isMe ? "#0d7a5f" : "#d4a460";
+        const color = isMe ? "#000000" : "#555555";
         const flowCls = isMe ? "flow" : "flow-slow";
         const activeCls = isSelectedEdge ? "active-path" : "";
         const dimCls = selectedNodeId && selectedNodeId !== currentUser.id && !isSelectedEdge ? "dimmed" : "";
-        return `<line class="graph-edge ${flowCls} ${activeCls} ${dimCls}" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-width="${isMe ? 2.4 : 1.4}" />`;
+        return `<line class="graph-edge ${flowCls} ${activeCls} ${dimCls}" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-width="${isMe ? 2.4 : 1.5}" />`;
       })
       .join("");
 
@@ -803,39 +789,44 @@
     const nodesSvg = nodes
       .map((n, idx) => {
         const p = coords[n.id];
-        const fill = n.layer === 0 ? "#161b22" : n.origin === "graduated" ? "#275dad" : n.layer === 1 ? "#0d7a5f" : "#d58a24";
-        const pillBg = n.origin === "graduated" ? "#ebf2fc" : n.layer === 1 ? "#e6f4f0" : "#fdf2e1";
-        const pillFg = n.origin === "graduated" ? "#275dad" : n.layer === 1 ? "#095c47" : "#985809";
-        const r = n.layer === 0 ? 23 : n.layer === 1 ? 17 : 13;
+        const isL2Blind = n.layer === 2 && !n.revealed;
+        const fill = isL2Blind ? "#ffffff" : "#000000";
+        const stroke = isL2Blind ? "#000000" : "#000000";
+        const textFill = isL2Blind ? "#000000" : "#ffffff";
+        const dashNode = isL2Blind ? `stroke-dasharray="4 3"` : "";
+        const r = n.layer === 0 ? 24 : n.layer === 1 ? 18 : 14;
         const isSelected = selectedNodeId === n.id;
-        const stroke = isSelected ? "#161b22" : "#fff";
         const dimCls = selectedNodeId && selectedNodeId !== currentUser.id && !connectedIds.has(n.id) ? "dimmed" : "";
         const delay = (idx * 0.35).toFixed(2);
 
-        // Place tag pill cleanly beside the dot (right if right half, left if left half)
         let tagSvg = "";
         if (n.layer !== 0) {
           const tagText = shortTag(n);
           const onRight = p.x >= cx;
-          const pillW = Math.max(54, tagText.length * 5.8 + 14);
-          const pillX = onRight ? p.x + r + 7 : p.x - r - 7 - pillW;
-          const pillY = p.y - 9;
+          const pillW = Math.max(58, tagText.length * 5.8 + 16);
+          const pillX = onRight ? p.x + r + 8 : p.x - r - 8 - pillW;
+          const pillY = p.y - 9.5;
+          const pillFill = isL2Blind ? "#ffffff" : "#000000";
+          const pillText = isL2Blind ? "#000000" : "#ffffff";
+          const pillDash = isL2Blind ? `stroke-dasharray="3 2"` : "";
           tagSvg = `
-            <rect x="${pillX}" y="${pillY}" width="${pillW}" height="18" rx="9" fill="${pillBg}" stroke="${fill}" stroke-opacity="0.35" stroke-width="1"></rect>
-            <text class="graph-tag-pill" x="${pillX + pillW / 2}" y="${pillY + 12.3}" text-anchor="middle" fill="${pillFg}">${escapeHtml(tagText)}</text>
+            <rect x="${pillX}" y="${pillY}" width="${pillW}" height="19" rx="9.5" fill="${pillFill}" stroke="#000000" stroke-width="1.4" ${pillDash}></rect>
+            <text class="graph-tag-pill" x="${pillX + pillW / 2}" y="${pillY + 12.6}" text-anchor="middle" fill="${pillText}">${escapeHtml(tagText)}</text>
           `;
         }
 
         const selRing = isSelected && n.layer !== 0
-          ? `<circle class="graph-pulse" cx="${p.x}" cy="${p.y}" r="${r + 2}" fill="none" stroke="${fill}" stroke-width="1.8" />`
+          ? `<circle class="graph-pulse" cx="${p.x}" cy="${p.y}" r="${r + 3}" fill="none" stroke="#000000" stroke-width="1.8" />`
           : "";
+
+        const dotChar = n.layer === 0 ? "You" : isL2Blind ? "?" : n.label.charAt(0).toUpperCase();
 
         return `
           <g class="graph-node ${dimCls}" data-node="${n.id}">
             <g class="graph-node-inner" style="animation-delay:${delay}s;">
               ${selRing}
-              <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isSelected ? 3.2 : 2.5}"></circle>
-              <text x="${p.x}" y="${p.y + r + 13}" text-anchor="middle" font-size="11" font-weight="700" fill="#161b22">${escapeHtml(n.label)}</text>
+              <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isSelected ? 2.8 : 1.6}" ${dashNode}></circle>
+              <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="${n.layer === 0 ? 11 : 12}" font-weight="800" fill="${textFill}">${escapeHtml(dotChar)}</text>
               ${tagSvg}
             </g>
           </g>`;
@@ -908,83 +899,76 @@
     canvas.height = 540;
     const ctx = canvas.getContext("2d");
 
-    // Gradient card background
-    const grad = ctx.createLinearGradient(0, 0, 920, 540);
-    grad.addColorStop(0, "#064e3b");
-    grad.addColorStop(0.55, "#0a7b55");
-    grad.addColorStop(1, "#073b2c");
-    ctx.fillStyle = grad;
+    // Pure Ink #000000 monochrome canvas
+    ctx.fillStyle = "#000000";
     ctx.beginPath();
-    ctx.roundRect(0, 0, 920, 540, 42);
+    ctx.roundRect(0, 0, 920, 540, 36);
     ctx.fill();
 
-    // Soft glow
-    const glow = ctx.createRadialGradient(800, 80, 10, 800, 80, 260);
-    glow.addColorStop(0, "rgba(253,230,138,0.28)");
-    glow.addColorStop(1, "rgba(253,230,138,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 920, 540);
-
-    // Header
-    ctx.fillStyle = "rgba(255,255,255,0.2)";
+    // Overlapping circles brand mark
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.roundRect(54, 48, 52, 52, 14);
-    ctx.fill();
+    ctx.arc(78, 72, 20, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(104, 72, 20, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "800 30px -apple-system, system-ui, sans-serif";
-    ctx.fillText("C", 69, 84);
-    ctx.font = "700 24px -apple-system, system-ui, sans-serif";
-    ctx.fillText("Connec · Network Power Card", 122, 83);
+    ctx.font = "800 26px 'Bricolage Grotesque', -apple-system, system-ui, sans-serif";
+    ctx.fillText("connec", 142, 81);
 
     const rankTxt = lastBatchRank ? `${currentUser.batch} #${lastBatchRank}` : currentUser.batch;
-    ctx.fillStyle = "rgba(253,230,138,0.25)";
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(690, 52, 176, 40, 20);
-    ctx.fill();
-    ctx.fillStyle = "#fef3c7";
-    ctx.font = "700 18px -apple-system, system-ui, sans-serif";
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 18px 'Figtree', -apple-system, system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(rankTxt, 778, 78);
     ctx.textAlign = "left";
 
     // Name & role
     ctx.fillStyle = "#ffffff";
-    ctx.font = "800 44px -apple-system, system-ui, sans-serif";
+    ctx.font = "800 44px 'Bricolage Grotesque', -apple-system, system-ui, sans-serif";
     ctx.fillText(currentUser.name, 54, 176);
-    ctx.fillStyle = "rgba(255,255,255,0.82)";
-    ctx.font = "500 22px -apple-system, system-ui, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.font = "500 22px 'Figtree', -apple-system, system-ui, sans-serif";
     ctx.fillText(`${currentUser.role} · ${currentUser.school}`, 54, 214);
 
     // 3 Stat boxes
     const stats = [
       [String(currentUser.layer1Count), "LAYER 1 DIRECT"],
-      [String(currentUser.layer2Count), "L2 EXPERTS UNLOCKED"],
-      [String(currentUser.score), "CONNECTOR SCORE"],
+      [String(currentUser.layer2Count), "L2 EXPERTS"],
+      [String(currentUser.score), "SCORE"],
     ];
     stats.forEach(([val, lbl], idx) => {
       const bx = 54 + idx * 278;
-      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.strokeStyle = "rgba(255,255,255,0.32)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(bx, 256, 256, 118, 22);
-      ctx.fill();
+      ctx.roundRect(bx, 256, 256, 118, 20);
+      ctx.stroke();
       ctx.fillStyle = "#ffffff";
-      ctx.font = "800 42px -apple-system, system-ui, sans-serif";
+      ctx.font = "800 42px 'Bricolage Grotesque', -apple-system, system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(val, bx + 128, 316);
-      ctx.fillStyle = "rgba(255,255,255,0.78)";
-      ctx.font = "700 14px -apple-system, system-ui, sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      ctx.font = "700 14px 'Figtree', -apple-system, system-ui, sans-serif";
       ctx.fillText(lbl, bx + 128, 348);
     });
     ctx.textAlign = "left";
 
     // Domains line
     const topStr = lastPowerMap.slice(0, 3).map((d) => `${d.domain} (${d.count})`).join("   •   ");
-    ctx.fillStyle = "#fef3c7";
-    ctx.font = "600 18px -apple-system, system-ui, sans-serif";
-    ctx.fillText(topStr || "Warm-intro alumni network", 54, 434);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 18px 'Figtree', -apple-system, system-ui, sans-serif";
+    ctx.fillText(topStr || "Warm intros, through people you trust", 54, 434);
 
-    ctx.fillStyle = "rgba(255,255,255,0.68)";
-    ctx.font = "500 17px -apple-system, system-ui, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.font = "500 17px 'Figtree', -apple-system, system-ui, sans-serif";
     ctx.fillText(`${lastPowerMap.length} industries unlocked  ·  Invite-only warm-intro graph`, 54, 488);
 
     const a = document.createElement("a");
@@ -1131,26 +1115,78 @@
       .join("");
   }
 
+  const PAGE_TITLES = {
+    discover: "Who can introduce you?",
+    needs: "Open needs",
+    inbox: "Inbox",
+    network: "My network",
+    sync: "Contacts",
+    leaderboard: "Rankings",
+    profile: "Profile and invite",
+  };
+
   function switchTab(tabName) {
-    document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
-    document.querySelectorAll(".bottom-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".tab, .side-link, .bottom-nav-btn").forEach((b) =>
+      b.classList.toggle("active", b.dataset.tab === tabName)
+    );
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
+    const pt = document.getElementById("pageTitle");
+    if (pt) pt.textContent = PAGE_TITLES[tabName] || "connec";
+    const hdrSearch = document.getElementById("discoverHeaderSearch");
+    if (hdrSearch) hdrSearch.classList.toggle("hidden", tabName !== "discover");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   // ---------- Event Handlers ----------
+  const toggleDemoBtn = document.getElementById("toggleDemoBtn");
+  if (toggleDemoBtn) {
+    toggleDemoBtn.onclick = () => {
+      document.getElementById("demoAccountsPanel").classList.toggle("hidden");
+    };
+  }
   document.getElementById("showLoginBtn").onclick = () => {
-    document.getElementById("showLoginBtn").classList.add("active");
-    document.getElementById("showSignupBtn").classList.remove("active");
     document.getElementById("loginForm").classList.remove("hidden");
     document.getElementById("signupForm").classList.add("hidden");
   };
   document.getElementById("showSignupBtn").onclick = () => {
-    document.getElementById("showSignupBtn").classList.add("active");
-    document.getElementById("showLoginBtn").classList.remove("active");
     document.getElementById("signupForm").classList.remove("hidden");
     document.getElementById("loginForm").classList.add("hidden");
+    const dp = document.getElementById("demoAccountsPanel");
+    if (dp) dp.classList.add("hidden");
   };
+
+  // Rankings toggle (Super-connectors vs Batches)
+  const rcBtn = document.getElementById("rankConnToggle");
+  const rbBtn = document.getElementById("rankBatchToggle");
+  if (rcBtn && rbBtn) {
+    rcBtn.onclick = () => {
+      rcBtn.className = "btn btn-primary";
+      rbBtn.className = "btn btn-outline";
+      document.getElementById("connectorBoard").classList.remove("hidden");
+      document.getElementById("batchBoard").classList.add("hidden");
+      document.getElementById("rankSubLabel").textContent = "Most helpful warm intros";
+    };
+    rbBtn.onclick = () => {
+      rbBtn.className = "btn btn-primary";
+      rcBtn.className = "btn btn-outline";
+      document.getElementById("batchBoard").classList.remove("hidden");
+      document.getElementById("connectorBoard").classList.add("hidden");
+      document.getElementById("rankSubLabel").textContent = "Top alumni batches";
+    };
+  }
+
+  // Preferred format button group inside Request Intro modal
+  const fmtPicker = document.getElementById("formatPicker");
+  if (fmtPicker) {
+    fmtPicker.onclick = (e) => {
+      const btn = e.target.closest("[data-format]");
+      if (!btn) return;
+      document.getElementById("introTimeAsk").value = btn.dataset.format;
+      fmtPicker.querySelectorAll("[data-format]").forEach((b) => {
+        b.className = b === btn ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm";
+      });
+    };
+  }
 
   document.getElementById("loginForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -1269,7 +1305,7 @@
     showAuth();
   };
 
-  document.querySelectorAll(".tab, .bottom-nav-btn").forEach((b) => {
+  document.querySelectorAll(".tab, .side-link, .bottom-nav-btn, .black-tile[data-tab]").forEach((b) => {
     b.onclick = () => switchTab(b.dataset.tab);
   });
 
