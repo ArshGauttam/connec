@@ -2,10 +2,10 @@ FROM node:24-alpine
 
 WORKDIR /app
 
-COPY package.json server.js db.js auth.js ./
+COPY package.json server.js db.js db-adapter.js auth.js ./
 COPY public ./public
 
-RUN mkdir -p /data
+RUN npm install --omit=dev && mkdir -p /data
 
 ENV NODE_ENV=production
 ENV PORT=3000

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createApp } from "../server.js";
 
 async function startTestServer() {
-  const { server, db } = createApp(":memory:");
+  const { server, db } = await createApp(":memory:");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -31,7 +31,7 @@ async function startTestServer() {
     login,
     close: async () => {
       await new Promise((resolve) => server.close(resolve));
-      db.close();
+      await db.close();
     },
   };
 }
