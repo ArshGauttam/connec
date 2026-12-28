@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a8754" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Connec" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>Connec — Alumni Warm-Intro App</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- AUTH VIEW -->
+  <div id="authView" class="auth-screen hidden">
+    <div class="auth-shell">
+      <div class="auth-pitch">
+        <div class="brand">
+          <div class="brand-mark">C</div>
+          <div>
+            <div class="brand-name">Connec <span class="pilot-pill">Alumni MVP</span></div>
+            <div class="brand-sub">Privacy-safe warm-intro graph</div>
+          </div>
+        </div>
+        <h1>Never send a cold message when your classmates already know the answer.</h1>
+        <p class="auth-desc">
+          Turn phone contacts and school alumni circles into a live, double-opt-in warm-intro network.
+          Layer 2 experts—including non-alumni suppliers, investors, and lawyers—stay completely hidden until both sides approve.
+        </p>
+        <div class="auth-hero-frame">
+          <img src="/assets/hero-network.jpg" alt="Glowing 2-layer alumni constellation network" class="auth-hero-img" />
+          <div class="auth-hero-badge">Invite-Only · 2-Layer Trust Graph</div>
+        </div>
+        <div class="feature-list">
+          <div class="feat">✓ Invite-only verified school alumni graph</div>
+          <div class="feat">✓ HMAC-SHA256 phone hashing (no raw phonebook dumps)</div>
+          <div class="feat">✓ Strict server-side double opt-in &amp; blind Layer 2 privacy</div>
+          <div class="feat">✓ Weekly 5-ask anti-spam cap &amp; connector snooze toggle</div>
+        </div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="showLoginBtn" class="auth-tab active">Sign In</button>
+          <button id="showSignupBtn" class="auth-tab">Create Account</button>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <label class="field">
+            <span>Email</span>
+            <input id="loginEmail" type="email" required placeholder="aarav@demo.connec" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="loginPassword" type="password" required placeholder="connec123" />
+          </label>
+          <div id="loginError" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <form id="signupForm" class="auth-form hidden">
+          <label class="field">
+            <span>Invite Code <small class="muted">(invite-only · try <code>DPS-FOUNDER-1</code>)</small></span>
+            <input id="suInviteCode" type="text" required placeholder="DPS-FOUNDER-1" style="text-transform:uppercase; font-weight:650;" />
+          </label>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Full Name</span>
+              <input id="suName" type="text" required placeholder="Riya Kapoor" />
+            </label>
+            <label class="field">
+              <span>City</span>
+              <input id="suCity" type="text" required value="Mumbai" />
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Email</span>
+              <input id="suEmail" type="email" required placeholder="riya@alumni.edu" />
+            </label>
+            <label class="field">
+              <span>Password (6+ chars)</span>
+              <input id="suPassword" type="password" minlength="6" required placeholder="••••••••" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Phone (hashed privately)</span>
+            <input id="suPhone" type="tel" placeholder="9876500001" />
+          </label>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>School / College</span>
+              <input id="suSchool" list="schoolSuggestions" type="text" required placeholder="e.g., DPS R.K. Puram" />
+              <datalist id="schoolSuggestions">
+                <option value="DPS R.K. Puram"></option>
+                <option value="DPS Pilot"></option>
+                <option value="Modern School"></option>
+                <option value="St. Xavier's High School"></option>
+                <option value="Kendriya Vidyalaya"></option>
+                <option value="Sardar Patel Vidyalaya"></option>
+                <option value="Ryan International"></option>
+                <option value="La Martiniere"></option>
+                <option value="Fergusson College"></option>
+                <option value="IIT Bombay"></option>
+                <option value="IIM Ahmedabad"></option>
+              </datalist>
+            </label>
+            <label class="field">
+              <span>Batch (1960–2026)</span>
+              <select id="suBatch"></select>
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Current Role</span>
+              <select id="suRole"></select>
+            </label>
+            <label class="field">
+              <span>Industry / Domain</span>
+              <select id="suDomain"></select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Organization / Company <small class="muted">(optional)</small></span>
+            <input id="suOrg" type="text" placeholder="e.g., Studio Loom, Acme Textiles" />
+          </label>
+          <label class="toggle-inline">
+            <input id="suShareOrg" type="checkbox" checked />
+            <span>Share my organization with my network</span>
+          </label>
+          <label id="suCustomRoleWrap" class="field hidden">
+            <span>Custom Role Title</span>
+            <input id="suCustomRole" type="text" placeholder="e.g., Textile Mill Owner, Architect, Coach..." />
+          </label>
+          <label id="suCustomDomainWrap" class="field hidden">
+            <span>Custom Industry Name</span>
+            <input id="suCustomDomain" type="text" placeholder="e.g., Aerospace, Gaming, Agriculture..." />
+          </label>
+          <div class="field">
+            <span>I can help with</span>
+            <input id="suSkills" type="text" autocomplete="off" placeholder="Start typing (e.g., fabric supplier, seed funding, legal, doctors)..." />
+            <div id="suSkillSuggestions" class="type-suggestions hidden"></div>
+            <small class="muted" style="font-weight:400;">Separate multiple areas with commas — suggestions appear as you type.</small>
+          </div>
+          <div id="signupError" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Join Alumni Network</button>
+        </form>
+
+        <div class="demo-box">
+          <div class="demo-title">Quick 1-Click Demo Sign-In (pw: <code>connec123</code>)</div>
+          <div id="demoAccountGrid" class="demo-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">C</div>
+          <div>
+            <div class="brand-name">Connec <span class="pilot-pill" id="schoolBadge">DPS Pilot</span></div>
+            <div class="brand-sub" id="userSubtitle">Signed in</div>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <select id="headerRoleSelect" class="header-switcher" aria-label="Quick switch demo profile" title="Quick switch profile"></select>
+          <button id="installAppBtn" class="btn btn-primary btn-sm hidden">Install App</button>
+          <button id="notifBtn" class="btn btn-ghost btn-sm">
+            Alerts <span id="notifBadge" class="tab-badge hidden">0</span>
+          </button>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
+        </div>
+      </div>
+      <div class="metrics-strip">
+        <div class="metrics-inner" id="statsStrip"></div>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="discover">Discover &amp; Ask</button>
+        <button class="tab" data-tab="needs">Open Needs</button>
+        <button class="tab" data-tab="inbox">Intro Inbox <span id="inboxBadge" class="tab-badge hidden">0</span></button>
+        <button class="tab" data-tab="network">My Network</button>
+        <button class="tab" data-tab="sync">Contact Sync</button>
+        <button class="tab" data-tab="leaderboard">Leaderboard</button>
+        <button class="tab" data-tab="profile">Profile &amp; Invite</button>
+      </nav>
+
+      <!-- Discover -->
+      <section id="tab-discover" class="tab-panel active">
+        <div class="hero-card">
+          <h1>Find trusted help inside Layer 1 &amp; Layer 2.</h1>
+          <p>Layer 2 contacts are strictly <strong>anonymized on the server</strong> until both the mutual connector and the target opt in.</p>
+          <div class="search-row">
+            <input id="searchInput" type="search" placeholder="Search: clothing brand, fabric supplier, D2C marketing, legal, investor..." />
+            <button id="searchBtn" class="btn btn-primary">Search</button>
+            <button id="clearSearchBtn" class="btn btn-ghost">Clear</button>
+          </div>
+          <div class="search-meta">
+            <div class="chips" id="quickChips"></div>
+            <label class="toggle-inline">
+              <input id="externalOnlyToggle" type="checkbox" />
+              <span>External (Non-Alumni) only</span>
+            </label>
+          </div>
+        </div>
+        <div id="discoverNotice" class="info-banner hidden"></div>
+        <div id="discoverResults" class="results-stack"></div>
+      </section>
+
+      <!-- Open Needs -->
+      <section id="tab-needs" class="tab-panel">
+        <div class="section-row">
+          <div>
+            <h2>Open Circle Needs</h2>
+            <p class="muted">Visible only to your <strong>Layer 1 &amp; Layer 2</strong> circle. Anyone inside 2 hops can voluntarily step up to help.</p>
+          </div>
+          <button id="openNeedModalBtn" class="btn btn-primary">+ Post a Need</button>
+        </div>
+        <div id="needsList" class="results-stack"></div>
+      </section>
+
+      <!-- Intro Inbox -->
+      <section id="tab-inbox" class="tab-panel">
+        <div class="section-row">
+          <div>
+            <h2>Intro Inbox &amp; Double Opt-In</h2>
+            <p class="muted">Every transition is strictly authorized by the real server role (Connector, L2 Target, or Requester).</p>
+          </div>
+        </div>
+        <div id="inboxContent" class="inbox-stack"></div>
+      </section>
+
+      <!-- My Network -->
+      <section id="tab-network" class="tab-panel">
+        <div class="network-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Live Relationship Graph</h2>
+                <p class="muted">Click any node to inspect layer, origin, and unlock status.</p>
+              </div>
+              <div class="legend">
+                <span><i class="dot dot-you"></i>You</span>
+                <span><i class="dot dot-l1"></i>Layer 1</span>
+                <span><i class="dot dot-l2"></i>Layer 2 (Blind)</span>
+                <span><i class="dot dot-grad"></i>Graduated</span>
+              </div>
+            </div>
+            <div class="graph-wrap">
+              <svg id="networkSvg" viewBox="0 0 640 420"></svg>
+            </div>
+            <div id="nodeDetail" class="node-detail">Select a node to inspect details.</div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Network Power Map</h2>
+                <p class="muted" style="margin-bottom:4px;">Resources unlocked across your Layer 1 + Layer 2 graph.</p>
+              </div>
+              <button id="openPowerCardBtn" class="btn btn-primary btn-sm">Power Card</button>
+            </div>
+            <div id="powerMap" class="power-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact Sync -->
+      <section id="tab-sync" class="tab-panel">
+        <div class="leaderboard-grid">
+          <div class="card">
+            <h2>Add &amp; Tag a Contact</h2>
+            <p class="muted" style="margin:4px 0 14px;">
+              Save contacts privately with skill tags. If they're already on Connec, you connect instantly. If not, send them a 1-click invite!
+            </p>
+            <form id="singleContactForm" class="profile-form" style="margin-top:0;">
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Contact Name</span>
+                  <input id="cntName" type="text" required placeholder="e.g., Ramesh Textile" />
+                </label>
+                <label class="field">
+                  <span>Phone Number</span>
+                  <input id="cntPhone" type="tel" required placeholder="9876501122" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Tags (comma-separated)</span>
+                <input id="cntTags" type="text" placeholder="fabric supplier, cotton, tiruppur" />
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm" style="justify-self:start;">Save, Tag &amp; Match</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Bulk Upload Contacts</h2>
+            <p class="muted" style="margin:4px 0 12px;">
+              Pick from phone, import a <code>.vcf</code> vCard, or paste one per line (<code>Name, Phone, tag</code> or just phone numbers).
+            </p>
+            <textarea id="syncPhonesInput" rows="4" style="width:100%; font-family:inherit; padding:10px 12px; border-radius:12px; border:1px solid transparent; background:rgba(118,118,128,0.11);" placeholder="Neha Rao, 9876543216, streetwear&#10;Ramesh Mill, 9876501122, fabric supplier&#10;9876543220"></textarea>
+            <div class="sync-row">
+              <button id="pickContactsBtn" class="btn btn-primary btn-sm">Pick from Phone</button>
+              <button id="runSyncBtn" class="btn btn-ghost btn-sm">Upload &amp; Match</button>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+                Import .vcf
+                <input id="vcfInput" type="file" accept=".vcf,text/vcard" hidden />
+              </label>
+            </div>
+            <p class="muted" style="margin-top:9px; font-size:12px;">
+              Already on Connec demo numbers: <code>9876543216</code> (Neha), <code>9876543220</code> (Kavita), <code>9876543237</code> (Pooja).
+            </p>
+            <div id="syncResult" class="sync-result hidden"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-row" style="margin-bottom:10px;">
+            <div>
+              <h2>My Tagged Contacts Vault</h2>
+              <p class="muted">Private to you — edit tags anytime and send 1-click invites to people who haven't joined yet.</p>
+            </div>
+          </div>
+          <div id="myContactsList" class="board-list"></div>
+        </div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section id="tab-leaderboard" class="tab-panel">
+        <div class="leaderboard-grid">
+          <div class="card">
+            <h2>Batch Leaderboard</h2>
+            <p class="muted" style="margin-bottom:12px;">Aggregated directly from the SQLite score ledger.</p>
+            <div id="batchBoard" class="board-list"></div>
+          </div>
+          <div class="card">
+            <h2>Top Super-Connectors</h2>
+            <p class="muted" style="margin-bottom:12px;">Earned via accepted, helpful, and graduated intros.</p>
+            <div id="connectorBoard" class="board-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dedicated Profile & Invite Section -->
+      <section id="tab-profile" class="tab-panel">
+        <div class="card profile-hero">
+          <div class="profile-hero-left">
+            <div class="profile-avatar" id="profileAvatar">A</div>
+            <div>
+              <div class="profile-name-row">
+                <h2 id="profileName">Loading...</h2>
+                <span class="badge badge-l1" id="profileBatchBadge">Batch</span>
+              </div>
+              <p class="muted" id="profileHeadline"></p>
+              <div id="myBadges" class="tag-row" style="margin-top:8px;"></div>
+            </div>
+          </div>
+          <div class="profile-hero-stats" id="profileStats"></div>
+        </div>
+
+        <!-- Shareable Network Power Card -->
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-row" style="margin-bottom:12px;">
+            <div>
+              <h2>Shareable Network Power Card</h2>
+              <p class="muted">Share what your circle unlocks inside WhatsApp batch groups to invite more trusted alumni.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="downloadPowerCardBtn" class="btn btn-primary btn-sm">Download PNG</button>
+              <a id="sharePowerWaBtn" class="btn btn-ghost btn-sm" style="text-decoration:none;" target="_blank" rel="noopener">Share on WhatsApp</a>
+              <button id="copyPowerTextBtn" class="btn btn-ghost btn-sm">Copy Text</button>
+            </div>
+          </div>
+          <div id="networkPowerCard" class="power-card-shell"></div>
+        </div>
+
+        <div class="leaderboard-grid">
+          <!-- Invite Someone Card -->
+          <div class="card">
+            <h2>Invite Someone to Your Network</h2>
+            <p class="muted" style="margin:4px 0 14px;">
+              Generate a personal invite link. When they join, they <strong>auto-connect to your Layer 1</strong> and you earn <strong>+15 Connector pts</strong>.
+            </p>
+            <form id="invitePersonForm" class="profile-form" style="margin-top:0;">
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Person's Name (optional)</span>
+                  <input id="invNameInput" type="text" placeholder="e.g., Rahul Sharma" />
+                </label>
+                <label class="field">
+                  <span>Relationship / Batch</span>
+                  <input id="invHintInput" type="text" placeholder="e.g., Batch '20 · Classmate" />
+                </label>
+              </div>
+              <button id="createInviteBtn" type="submit" class="btn btn-primary btn-sm" style="justify-self:start;">+ Create Personal Invite Link</button>
+            </form>
+
+            <div id="latestInviteBox" class="invite-share-box hidden"></div>
+
+            <div style="margin-top:16px;">
+              <div class="group-title">Your Sent Invites</div>
+              <div id="invitesList" class="board-list"></div>
+            </div>
+          </div>
+
+          <!-- Edit Profile Card -->
+          <div class="card">
+            <h2>Edit Profile &amp; Fatigue Controls</h2>
+            <form id="profileForm" class="profile-form">
+              <label class="field">
+                <span>Role</span>
+                <input id="profRole" type="text" required />
+              </label>
+              <label class="field">
+                <span>Organization / Company <small class="muted">(optional)</small></span>
+                <input id="profOrg" type="text" placeholder="e.g., Studio Loom, Acme Textiles" />
+              </label>
+              <label class="toggle-inline">
+                <input id="profShareOrg" type="checkbox" />
+                <span>Share my organization with my network</span>
+              </label>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>City</span>
+                  <input id="profCity" type="text" required />
+                </label>
+                <label class="field">
+                  <span>Industry / Domain</span>
+                  <select id="profDomain"></select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Skills / "I can help with" (comma-separated)</span>
+                <input id="profSkills" type="text" />
+              </label>
+              <label class="toggle-inline">
+                <input id="profSnoozed" type="checkbox" />
+                <span>Snooze incoming intro requests (prevents connector fatigue)</span>
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm" style="justify-self:start;">Save Profile</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>My Score Ledger</h2>
+          <p class="muted" style="margin-bottom:10px;">Every trust point you've earned from intros, invites, and graduations.</p>
+          <div id="myLedger" class="board-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile App Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="App navigation">
+      <button class="bottom-nav-btn active" data-tab="discover">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        <span>Discover</span>
+      </button>
+      <button class="bottom-nav-btn" data-tab="needs">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="14" y2="13"/></svg>
+        <span>Needs</span>
+      </button>
+      <button class="bottom-nav-btn" data-tab="inbox">
+        <span class="bnav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16v12H4z"/><polyline points="4,7 12,13 20,7"/></svg>
+          <span id="bottomInboxBadge" class="bnav-badge hidden">0</span>
+        </span>
+        <span>Inbox</span>
+      </button>
+      <button class="bottom-nav-btn" data-tab="network">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><line x1="10.8" y1="7.2" x2="6.2" y2="16.8"/><line x1="13.2" y1="7.2" x2="17.8" y2="16.8"/></svg>
+        <span>Network</span>
+      </button>
+      <button class="bottom-nav-btn" data-tab="profile">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Notifications Drawer -->
+  <div id="notifDrawer" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Alerts &amp; Updates</h3>
+        <div style="display:flex; gap:8px;">
+          <button id="markAllReadBtn" class="btn btn-ghost btn-sm">Mark all read</button>
+          <button id="closeNotifBtn" class="icon-btn">✕</button>
+        </div>
+      </div>
+      <div id="notifList" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Intro Request Modal -->
+  <div id="introModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle">Request Warm Intro</h3>
+          <p id="modalSubtitle" class="muted"></p>
+        </div>
+        <button id="closeModalBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="introForm" class="modal-body">
+        <div id="modalPath" class="path-preview"></div>
+        <label class="field">
+          <span>Choose Connector Path</span>
+          <select id="introConnector"></select>
+        </label>
+        <label class="field">
+          <span>Goal / What are you stuck on?</span>
+          <input id="introGoal" type="text" required placeholder="e.g., Launching a cotton streetwear brand" />
+        </label>
+        <label class="field">
+          <span>Short note for your mutual connector</span>
+          <textarea id="introNote" rows="3" required placeholder="Would love a 15-min chat on MOQs, sampling, and mills."></textarea>
+        </label>
+        <label class="field">
+          <span>Preferred format</span>
+          <select id="introTimeAsk">
+            <option>15-min call</option>
+            <option>Quick WhatsApp intro</option>
+            <option>Async email</option>
+          </select>
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Intro Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Post Need Modal -->
+  <div id="needModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Post an Open Need</h3>
+        <button id="closeNeedModalBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="needForm" class="modal-body">
+        <label class="field">
+          <span>Short Headline</span>
+          <input id="needTitle" type="text" required placeholder="Need a textile mill for 200 cotton tees" />
+        </label>
+        <label class="field">
+          <span>Domain</span>
+          <select id="needDomain">
+            <option>Apparel &amp; Supply Chain</option>
+            <option>D2C &amp; Growth</option>
+            <option>Design &amp; Brand</option>
+            <option>Tech &amp; Engineering</option>
+            <option>Finance &amp; Funding</option>
+            <option>Legal &amp; Compliance</option>
+            <option>Product &amp; Ops</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Details &amp; Context</span>
+          <textarea id="needDetails" rows="3" required placeholder="Share timeline, location, or what kind of help moves you forward."></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="cancelNeedModalBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Post Need</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Offer Help Modal -->
+  <div id="offerModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3>Offer to Help Voluntarily</h3>
+          <p id="offerModalSub" class="muted"></p>
+        </div>
+        <button id="closeOfferModalBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="offerForm" class="modal-body">
+        <div id="offerModalPath" class="path-preview"></div>
+        <label class="field">
+          <span>How can you help?</span>
+          <textarea id="offerNote" rows="3" required placeholder="e.g., I run a cotton mill in Tiruppur and can help with 150-piece MOQs and fabric samples."></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="cancelOfferModalBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Offer &amp; Connect</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Connector Vouch Modal -->
+  <div id="vouchModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3>Approve &amp; Vouch</h3>
+          <p id="vouchModalSub" class="muted"></p>
+        </div>
+        <button id="closeVouchModalBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="vouchForm" class="modal-body">
+        <label class="field">
+          <span>Endorsement note <small class="muted">(optional — doubles acceptance rate!)</small></span>
+          <textarea id="vouchNoteInput" rows="3" placeholder="e.g., Known Aarav since Class 11 — super sharp, reliable, and genuinely respectful of your time."></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="cancelVouchModalBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Approve &amp; Forward (+10 pts)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Recommend a Connection Modal (Open Needs) -->
+  <div id="recommendModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3>Recommend Someone</h3>
+          <p id="recModalSub" class="muted"></p>
+        </div>
+        <button id="closeRecModalBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="recommendForm" class="modal-body">
+        <label class="field">
+          <span>Choose a Layer 1 contact to recommend</span>
+          <select id="recTargetSelect" required></select>
+        </label>
+        <label class="field">
+          <span>Why are they a great match? (Vouch note)</span>
+          <textarea id="recVouchInput" rows="3" required placeholder="e.g., Vikram runs a cotton mill in Tiruppur and helped my friend launch with low MOQs."></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="cancelRecModalBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Recommendation (+15 pts)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- In-App Icebreaker Chat Modal -->
+  <div id="chatModal" class="modal-backdrop hidden">
+    <div class="modal chat-modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="chatModalTitle">Icebreaker Chat</h3>
+          <p id="chatModalSub" class="muted"></p>
+        </div>
+        <button id="closeChatModalBtn" class="icon-btn">✕</button>
+      </div>
+      <div id="chatMessages" class="chat-thread"></div>
+      <form id="chatForm" class="chat-composer">
+        <input id="chatInput" type="text" required placeholder="Write a quick icebreaker..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-sm">Send</button>
+      </form>
+      <div class="chat-handoff">
+        <span class="muted" style="font-size:12px;">Ready for a deeper chat?</span>
+        <a id="chatWaLink" class="btn btn-ghost btn-sm" style="text-decoration:none;" target="_blank" rel="noopener">Continue on WhatsApp ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

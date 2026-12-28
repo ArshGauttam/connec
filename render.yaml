@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: connec-alumni-mvp
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CONNEC_DB_PATH
+        value: /data/connec.db
+      - key: CONNEC_PHONE_SALT
+        generateValue: true
+    disk:
+      name: connec-sqlite-data
+      mountPath: /data
+      sizeGB: 1

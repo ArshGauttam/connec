@@ -1,0 +1,6 @@
+data/
+tests/
+.git/
+*.log
+PRD.md
+DEPLOY.md
