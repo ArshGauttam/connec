@@ -113,13 +113,13 @@
           </div>
           <div class="form-grid-2">
             <label class="field">
-              <span>College / University <small class="muted">(optional)</small></span>
-              <input id="suCollege" list="collegeSuggestions" type="text" placeholder="Search or type your college" />
+              <span>College / University</span>
+              <input id="suCollege" list="collegeSuggestions" type="text" required placeholder="Search or type your college" />
               <datalist id="collegeSuggestions"></datalist>
             </label>
             <label class="field">
-              <span>College batch</span>
-              <select id="suCollegeBatch"></select>
+              <span>College batch (1960–2026)</span>
+              <select id="suCollegeBatch" required></select>
             </label>
           </div>
           <div class="form-grid-2">
@@ -422,13 +422,13 @@
                     <input id="profSchool" list="schoolSuggestions" type="text" required />
                   </label>
                   <label class="field">
-                    <span>College (optional)</span>
-                    <input id="profCollege" list="collegeSuggestions" type="text" placeholder="e.g. IIT Bombay" />
+                    <span>College / University</span>
+                    <input id="profCollege" list="collegeSuggestions" type="text" required placeholder="e.g. IIT Bombay" />
                   </label>
                 </div>
                 <label class="field">
-                  <span>College batch (optional)</span>
-                  <select id="profCollegeBatch"></select>
+                  <span>College batch</span>
+                  <select id="profCollegeBatch" required></select>
                 </label>
                 <div class="form-grid-2">
                   <label class="field">

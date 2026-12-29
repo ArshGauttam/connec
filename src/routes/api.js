@@ -85,6 +85,9 @@ export function createApiHandler(db) {
       if (!name || !email || password.length < 6) {
         return sendJson(res, 400, { error: "Name, valid email, and password (6+ chars) are required." });
       }
+      if (!school || !batch || !college || !collegeBatch) {
+        return sendJson(res, 400, { error: "Both school (with batch) and college (with batch) are required." });
+      }
       if (await db.get("SELECT id FROM users WHERE email = ?", email)) {
         return sendJson(res, 409, { error: "An account with this email already exists." });
       }

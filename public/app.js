@@ -160,13 +160,13 @@
     for (let y = 2026; y >= 1960; y--) {
       years.push(`<option value="Batch ${y}" ${y === 2020 ? "selected" : ""}>Batch ${y}</option>`);
     }
-    const yearsOptional = [`<option value="">None / Skip</option>`];
+    const collegeYears = [];
     for (let y = 2026; y >= 1960; y--) {
-      yearsOptional.push(`<option value="Batch ${y}">Batch ${y}</option>`);
+      collegeYears.push(`<option value="Batch ${y}" ${y === 2024 ? "selected" : ""}>Batch ${y}</option>`);
     }
     if (batchSel) batchSel.innerHTML = years.join("");
-    if (cBatchSel) cBatchSel.innerHTML = yearsOptional.join("");
-    if (pBatchSel) pBatchSel.innerHTML = yearsOptional.join("");
+    if (cBatchSel) cBatchSel.innerHTML = collegeYears.join("");
+    if (pBatchSel) pBatchSel.innerHTML = collegeYears.join("");
 
     // Current Role grouped dropdown + custom option
     const roleSel = document.getElementById("suRole");

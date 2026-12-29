@@ -134,7 +134,10 @@ test("invite-only signup, auto Layer 1 edge, privacy-safe contact sync, and open
         name: "No Invite",
         email: "noinvite@test.connec",
         password: "secretpassword",
-        batch: "Batch '22",
+        school: "DPS Pilot",
+        batch: "Batch 2018",
+        college: "IIT Bombay",
+        collegeBatch: "Batch 2022",
       }),
     });
     assert.equal(noInvite.status, 403);
@@ -147,7 +150,10 @@ test("invite-only signup, auto Layer 1 edge, privacy-safe contact sync, and open
         name: "Bad Invite",
         email: "badinvite@test.connec",
         password: "secretpassword",
-        batch: "Batch '22",
+        school: "DPS Pilot",
+        batch: "Batch 2018",
+        college: "IIT Bombay",
+        collegeBatch: "Batch 2022",
       }),
     });
     assert.equal(badInvite.status, 403);
@@ -161,7 +167,10 @@ test("invite-only signup, auto Layer 1 edge, privacy-safe contact sync, and open
         email: "riya@test.connec",
         password: "secretpassword",
         phone: "+91 98765 00999",
-        batch: "Batch '22",
+        school: "DPS Pilot",
+        batch: "Batch 2018",
+        college: "IIT Bombay",
+        collegeBatch: "Batch 2022",
         role: "Fashion Designer",
         city: "Mumbai",
         domain: "Design & Brand",
