@@ -1602,7 +1602,8 @@
     const u = discoverCache.get(reqBtn.dataset.requestId);
     if (!u) return toast("Could not load contact details. Please refresh.");
     pendingIntroTarget = u;
-    document.getElementById("modalTitle").textContent = "Request Warm Intro";
+    const modalTitleEl = document.getElementById("modalTitle");
+    if (modalTitleEl) modalTitleEl.textContent = "Request intro";
     document.getElementById("modalSubtitle").textContent = `Weekly asks left: ${currentUser.weeklyCap - currentUser.weeklyUsed}/${currentUser.weeklyCap}`;
     document.getElementById("modalPath").innerHTML = `Blind match: <strong>${escapeHtml(u.blindTitle)}</strong> (${escapeHtml(u.city)}). Identity unlocks only after double opt-in.`;
     document.getElementById("introConnector").innerHTML = u.connectors
