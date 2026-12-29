@@ -1,4 +1,4 @@
-const CACHE_NAME = "connec-pwa-v21";
+const CACHE_NAME = "connec-pwa-v22";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -6,6 +6,7 @@ const STATIC_ASSETS = [
   "/app.js",
   "/manifest.json",
   "/icon.svg",
+  "/data/institutions.json",
 ];
 
 self.addEventListener("install", (event) => {

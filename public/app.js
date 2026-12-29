@@ -135,7 +135,47 @@
     },
   ];
 
+  let institutionsData = { schools: [], colleges: [] };
+  let activeInstType = "school";
+
+  async function loadInstitutions() {
+    try {
+      const res = await fetch("/data/institutions.json");
+      if (res.ok) institutionsData = await res.json();
+    } catch {
+      // fallback keeps free-text input working offline
+    }
+    applyInstitutionList();
+  }
+
+  function applyInstitutionList() {
+    const dl = document.getElementById("schoolSuggestions");
+    const lbl = document.getElementById("suSchoolLabel");
+    const inp = document.getElementById("suSchool");
+    if (!dl) return;
+    const list = activeInstType === "college" ? institutionsData.colleges : institutionsData.schools;
+    if (lbl) lbl.textContent = activeInstType === "college" ? "College / University" : "School name";
+    if (inp) inp.placeholder = activeInstType === "college" ? "Search or type your college (e.g. IIT Bombay)" : "Search or type your school (e.g. DPS R.K. Puram)";
+    dl.innerHTML = (list || []).map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+  }
+
+  const instToggle = document.getElementById("instTypeToggle");
+  if (instToggle) {
+    instToggle.onclick = (e) => {
+      const btn = e.target.closest("[data-inst-type]");
+      if (!btn) return;
+      activeInstType = btn.dataset.instType;
+      instToggle.querySelectorAll("[data-inst-type]").forEach((b) => {
+        b.className = b === btn ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm";
+      });
+      const inp = document.getElementById("suSchool");
+      if (inp) inp.value = "";
+      applyInstitutionList();
+    };
+  }
+
   function populateSignupPickers() {
+    loadInstitutions();
     // Batches from 2026 down to 1960
     const batchSel = document.getElementById("suBatch");
     if (batchSel) {
