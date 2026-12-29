@@ -193,9 +193,7 @@ export function createApiHandler(db) {
 
       const userRow = await db.get("SELECT id, name, email FROM users WHERE email = ?", email);
       if (!userRow) {
-        // Generic success in prod so emails aren't enumerable
-        if (IS_PROD) return sendJson(res, 200, { ok: true, delivery: "email" });
-        return sendJson(res, 404, { error: "No account found with that email." });
+        return sendJson(res, 404, { error: "Account does not exist." });
       }
 
       const code = String(crypto.randomInt(100000, 1000000));
