@@ -1177,13 +1177,80 @@
   document.getElementById("showLoginBtn").onclick = () => {
     document.getElementById("loginForm").classList.remove("hidden");
     document.getElementById("signupForm").classList.add("hidden");
+    document.getElementById("resetForm")?.classList.add("hidden");
   };
   document.getElementById("showSignupBtn").onclick = () => {
     document.getElementById("signupForm").classList.remove("hidden");
     document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("resetForm")?.classList.add("hidden");
     const dp = document.getElementById("demoAccountsPanel");
     if (dp) dp.classList.add("hidden");
   };
+  const showResetBtn = document.getElementById("showResetBtn");
+  if (showResetBtn) {
+    showResetBtn.onclick = () => {
+      document.getElementById("loginForm").classList.add("hidden");
+      document.getElementById("signupForm").classList.add("hidden");
+      document.getElementById("resetForm").classList.remove("hidden");
+      document.getElementById("demoAccountsPanel")?.classList.add("hidden");
+    };
+  }
+  const backFromResetBtn = document.getElementById("backFromResetBtn");
+  if (backFromResetBtn) {
+    backFromResetBtn.onclick = () => {
+      document.getElementById("resetForm").classList.add("hidden");
+      document.getElementById("loginForm").classList.remove("hidden");
+    };
+  }
+
+  const resetForm = document.getElementById("resetForm");
+  if (resetForm) {
+    resetForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("resetError");
+      errEl.classList.add("hidden");
+      const email = document.getElementById("resetEmail").value.trim();
+      try {
+        await api("/api/auth/reset-password", {
+          method: "POST",
+          body: JSON.stringify({
+            email,
+            phone: document.getElementById("resetPhone").value.trim(),
+            newPassword: document.getElementById("resetNewPassword").value,
+          }),
+        });
+        toast("Password updated! Please sign in with your new password.");
+        resetForm.reset();
+        resetForm.classList.add("hidden");
+        document.getElementById("loginForm").classList.remove("hidden");
+        document.getElementById("loginEmail").value = email;
+        document.getElementById("loginPassword").value = "";
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      }
+    };
+  }
+
+  const changePwForm = document.getElementById("changePwForm");
+  if (changePwForm) {
+    changePwForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/auth/change-password", {
+          method: "POST",
+          body: JSON.stringify({
+            currentPassword: document.getElementById("chgCurrentPw").value,
+            newPassword: document.getElementById("chgNewPw").value,
+          }),
+        });
+        changePwForm.reset();
+        toast("Password updated!");
+      } catch (err) {
+        toast(err.message);
+      }
+    };
+  }
 
   // Rankings toggle (Super-connectors vs Batches)
   const rcBtn = document.getElementById("rankConnToggle");

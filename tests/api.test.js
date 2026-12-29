@@ -323,3 +323,47 @@ test("connector vouch note and recommend someone on open needs", async () => {
     await app.close();
   }
 });
+
+test("password reset via email + phone and authenticated password change", async () => {
+  const app = await startTestServer();
+  try {
+    // Wrong phone must be rejected
+    const bad = await app.req("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({
+        email: "aarav@demo.connec",
+        phone: "0000000000",
+        newPassword: "newpassword123",
+      }),
+    });
+    assert.equal(bad.status, 403);
+
+    // Valid email + phone succeeds
+    const ok = await app.req("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({
+        email: "aarav@demo.connec",
+        phone: "9876543210",
+        newPassword: "newpassword123",
+      }),
+    });
+    assert.equal(ok.status, 200);
+
+    // Login with new password succeeds
+    const session = await app.login("aarav@demo.connec", "newpassword123");
+
+    // Authenticated change-password works
+    const chg = await app.req("/api/auth/change-password", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${session.token}` },
+      body: JSON.stringify({
+        currentPassword: "newpassword123",
+        newPassword: "anotherpassword123",
+      }),
+    });
+    assert.equal(chg.status, 200);
+    await app.login("aarav@demo.connec", "anotherpassword123");
+  } finally {
+    await app.close();
+  }
+});

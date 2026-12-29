@@ -53,8 +53,35 @@
           </div>
           <div id="loginError" class="form-error hidden"></div>
           <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+          <button type="button" id="showResetBtn" class="back-link" style="justify-self:center; margin:2px 0;">Forgot password?</button>
           <button type="button" id="showSignupBtn" class="btn btn-outline btn-block">Join with an invite code</button>
           <button type="button" id="toggleDemoBtn" class="btn btn-mist btn-block hidden">Try a demo account</button>
+        </form>
+
+        <form id="resetForm" class="auth-form hidden">
+          <div class="signup-head">
+            <button type="button" id="backFromResetBtn" class="back-link">← Back to sign in</button>
+            <span class="muted">Reset password</span>
+          </div>
+          <h2>Reset your password</h2>
+          <p class="muted">Verify with your account email and registered phone number.</p>
+          <label class="field">
+            <span>Email</span>
+            <input id="resetEmail" type="email" required placeholder="you@alumni.edu" />
+          </label>
+          <label class="field">
+            <span>Registered phone number</span>
+            <input id="resetPhone" type="tel" required placeholder="9876500001" />
+          </label>
+          <label class="field">
+            <span>New password (6+ chars)</span>
+            <div class="pw-wrap">
+              <input id="resetNewPassword" type="password" minlength="6" required placeholder="Min 6 characters" />
+              <button type="button" class="pw-toggle" data-toggle-pw="resetNewPassword" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <div id="resetError" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Update password</button>
         </form>
 
         <div class="demo-box hidden" id="demoAccountsPanel">
@@ -469,6 +496,23 @@
               <h3 class="card-title">My score ledger</h3>
               <p class="muted" style="margin:2px 0 10px;">Points from intros, invites, and graduations.</p>
               <div id="myLedger" class="stack-list"></div>
+
+              <div class="divider"></div>
+              <h3 class="card-title" style="margin-bottom:8px;">Change password</h3>
+              <form id="changePwForm" class="stack-form">
+                <label class="field">
+                  <span>Current password</span>
+                  <input id="chgCurrentPw" type="password" required placeholder="Current password" />
+                </label>
+                <label class="field">
+                  <span>New password (6+ chars)</span>
+                  <div class="pw-wrap">
+                    <input id="chgNewPw" type="password" minlength="6" required placeholder="Min 6 characters" />
+                    <button type="button" class="pw-toggle" data-toggle-pw="chgNewPw" aria-label="Show password">Show</button>
+                  </div>
+                </label>
+                <button type="submit" class="btn btn-outline btn-block">Update password</button>
+              </form>
 
               <div class="divider"></div>
               <button id="logoutBtn" type="button" class="btn btn-outline btn-block">Sign out</button>

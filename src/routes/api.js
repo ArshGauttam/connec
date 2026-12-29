@@ -182,12 +182,49 @@ export function createApiHandler(db) {
       );
     }
 
+    // Reset password using registered email + phone number (works with zero paid email cost)
+    if (method === "POST" && p === "/api/auth/reset-password") {
+      const body = await parseJsonBody(req);
+      const email = String(body.email || "").trim().toLowerCase();
+      const phone = String(body.phone || "").trim();
+      const newPassword = String(body.newPassword || "");
+
+      if (!email || !phone || newPassword.length < 6) {
+        return sendJson(res, 400, { error: "Email, registered phone number, and new password (6+ chars) are required." });
+      }
+      const userRow = await db.get("SELECT id, phone_hash FROM users WHERE email = ?", email);
+      const suppliedHash = hashPhone(phone);
+      if (!userRow || !userRow.phone_hash || !suppliedHash || userRow.phone_hash !== suppliedHash) {
+        return sendJson(res, 403, { error: "Email and phone number did not match our records." });
+      }
+
+      await db.run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(newPassword), userRow.id);
+      await db.run("DELETE FROM sessions WHERE user_id = ?", userRow.id);
+      await addNotification(userRow.id, "Your password was just reset. All previous sessions were signed out.", "info");
+      return sendJson(res, 200, { ok: true });
+    }
+
     // ------------------------------------------------------------------
     // Authenticated routes
     // ------------------------------------------------------------------
     const auth = await getAuthUser(req);
     if (!auth) return sendJson(res, 401, { error: "Authentication required." });
     const me = auth.user;
+
+    if (method === "POST" && p === "/api/auth/change-password") {
+      const body = await parseJsonBody(req);
+      const currentPassword = String(body.currentPassword || "");
+      const newPassword = String(body.newPassword || "");
+      if (!currentPassword || newPassword.length < 6) {
+        return sendJson(res, 400, { error: "Current password and new password (6+ chars) are required." });
+      }
+      if (!verifyPassword(currentPassword, me.password_hash)) {
+        return sendJson(res, 403, { error: "Current password is incorrect." });
+      }
+      await db.run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(newPassword), me.id);
+      await db.run("DELETE FROM sessions WHERE user_id = ? AND token != ?", me.id, auth.token);
+      return sendJson(res, 200, { ok: true });
+    }
 
     // Profile
     if (method === "GET" && p === "/api/me") {
