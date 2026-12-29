@@ -1186,6 +1186,85 @@
     const dp = document.getElementById("demoAccountsPanel");
     if (dp) dp.classList.add("hidden");
   };
+  const showOtpBtn = document.getElementById("showOtpBtn");
+  const otpForm = document.getElementById("otpForm");
+  let otpSent = false;
+
+  if (showOtpBtn && otpForm) {
+    showOtpBtn.onclick = () => {
+      otpSent = false;
+      document.getElementById("loginForm").classList.add("hidden");
+      document.getElementById("signupForm").classList.add("hidden");
+      document.getElementById("resetForm")?.classList.add("hidden");
+      document.getElementById("demoAccountsPanel")?.classList.add("hidden");
+      otpForm.classList.remove("hidden");
+      document.getElementById("otpStep2").classList.add("hidden");
+      document.getElementById("otpResendBtn").classList.add("hidden");
+      document.getElementById("otpDevHint").classList.add("hidden");
+      document.getElementById("otpError").classList.add("hidden");
+      document.getElementById("otpSubmitBtn").textContent = "Send 6-digit code";
+      document.getElementById("otpEmail").value = document.getElementById("loginEmail").value || "";
+    };
+    document.getElementById("backFromOtpBtn").onclick = () => {
+      otpForm.classList.add("hidden");
+      document.getElementById("loginForm").classList.remove("hidden");
+    };
+    document.getElementById("otpResendBtn").onclick = () => {
+      otpSent = false;
+      otpForm.requestSubmit();
+    };
+    otpForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("otpError");
+      errEl.classList.add("hidden");
+      const email = document.getElementById("otpEmail").value.trim();
+
+      if (!otpSent) {
+        try {
+          const res = await api("/api/auth/otp/request", {
+            method: "POST",
+            body: JSON.stringify({ email }),
+          });
+          otpSent = true;
+          document.getElementById("otpStep2").classList.remove("hidden");
+          document.getElementById("otpResendBtn").classList.remove("hidden");
+          document.getElementById("otpSubmitBtn").textContent = "Verify & sign in";
+          if (res.devOtp) {
+            const hint = document.getElementById("otpDevHint");
+            hint.innerHTML = `Local demo code: <strong>${escapeHtml(res.devOtp)}</strong>`;
+            hint.classList.remove("hidden");
+          } else {
+            document.getElementById("otpDevHint").classList.add("hidden");
+            toast("6-digit code sent to your email!");
+          }
+          document.getElementById("otpCode").focus();
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      try {
+        const data = await api("/api/auth/otp/verify", {
+          method: "POST",
+          body: JSON.stringify({
+            email,
+            code: document.getElementById("otpCode").value.trim(),
+          }),
+        });
+        token = data.token;
+        localStorage.setItem(TOKEN_KEY, token);
+        otpForm.reset();
+        toast("Signed in with OTP!");
+        await bootstrap();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      }
+    };
+  }
+
   const showResetBtn = document.getElementById("showResetBtn");
   if (showResetBtn) {
     showResetBtn.onclick = () => {

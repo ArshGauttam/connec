@@ -367,3 +367,41 @@ test("password reset via email + phone and authenticated password change", async
     await app.close();
   }
 });
+
+test("OTP-based passwordless login flow", async () => {
+  const app = await startTestServer();
+  try {
+    // Request 6-digit OTP
+    const reqOtp = await app.req("/api/auth/otp/request", {
+      method: "POST",
+      body: JSON.stringify({ email: "aarav@demo.connec" }),
+    });
+    assert.equal(reqOtp.status, 200);
+    assert.ok(/^\d{6}$/.test(reqOtp.body.devOtp), "Expected 6-digit dev OTP in test mode");
+
+    // Wrong OTP must fail
+    const bad = await app.req("/api/auth/otp/verify", {
+      method: "POST",
+      body: JSON.stringify({ email: "aarav@demo.connec", code: "000000" }),
+    });
+    assert.equal(bad.status, 401);
+
+    // Valid OTP signs in and returns real session token
+    const ok = await app.req("/api/auth/otp/verify", {
+      method: "POST",
+      body: JSON.stringify({ email: "aarav@demo.connec", code: reqOtp.body.devOtp }),
+    });
+    assert.equal(ok.status, 200);
+    assert.ok(ok.body.token);
+    assert.equal(ok.body.user.id, "aarav");
+
+    // Reusing the same OTP must be rejected
+    const replay = await app.req("/api/auth/otp/verify", {
+      method: "POST",
+      body: JSON.stringify({ email: "aarav@demo.connec", code: reqOtp.body.devOtp }),
+    });
+    assert.equal(replay.status, 401);
+  } finally {
+    await app.close();
+  }
+});

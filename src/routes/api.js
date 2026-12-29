@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { IS_PROD, WEEKLY_REQUEST_CAP } from "../config.js";
 import { normalizeEdge, uid, safeParseSkills, mapUserPublic } from "../db/helpers.js";
 import { hashPassword, verifyPassword, hashPhone, createSessionToken } from "../lib/auth.js";
@@ -179,6 +180,103 @@ export function createApiHandler(db) {
         200,
         { ok: true },
         { "Set-Cookie": "connec_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" }
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Passwordless Email OTP Login (Resend API in prod, devOtp locally)
+    // ------------------------------------------------------------------
+    if (method === "POST" && p === "/api/auth/otp/request") {
+      const body = await parseJsonBody(req);
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!email) return sendJson(res, 400, { error: "Please enter your account email." });
+
+      const userRow = await db.get("SELECT id, name, email FROM users WHERE email = ?", email);
+      if (!userRow) {
+        // Generic success in prod so emails aren't enumerable
+        if (IS_PROD) return sendJson(res, 200, { ok: true, delivery: "email" });
+        return sendJson(res, 404, { error: "No account found with that email." });
+      }
+
+      const code = String(crypto.randomInt(100000, 1000000));
+      const codeHash = crypto.createHash("sha256").update(`${email}:${code}`).digest("hex");
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+      await db.run("UPDATE login_otps SET used = ? WHERE email = ? AND used = ?", db.bool(true), email, db.bool(false));
+      await db.run(
+        `INSERT INTO login_otps (id, user_id, email, code_hash, expires_at, attempts, used)
+         VALUES (?, ?, ?, ?, ?, 0, ?)`,
+        uid("otp"), userRow.id, email, codeHash, expiresAt, db.bool(false)
+      );
+
+      const resendKey = process.env.RESEND_API_KEY;
+      if (resendKey) {
+        const from = process.env.RESEND_FROM || "connec <onboarding@resend.dev>";
+        const emailRes = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from,
+            to: [email],
+            subject: `${code} is your connec sign-in code`,
+            text: `Hi ${userRow.name},\n\nYour 6-digit sign-in code for connec is: ${code}\n\nIt expires in 10 minutes. If you didn't request this, you can safely ignore this email.`,
+          }),
+        });
+        if (!emailRes.ok) {
+          console.error("Resend OTP error:", emailRes.status, await emailRes.text().catch(() => ""));
+          return sendJson(res, 502, { error: "Could not send OTP email right now. Try password login." });
+        }
+        return sendJson(res, 200, { ok: true, delivery: "email" });
+      }
+
+      if (!IS_PROD) {
+        return sendJson(res, 200, { ok: true, delivery: "dev", devOtp: code });
+      }
+      return sendJson(res, 503, { error: "OTP email delivery is not configured yet (set RESEND_API_KEY on Render). Use password sign-in." });
+    }
+
+    if (method === "POST" && p === "/api/auth/otp/verify") {
+      const body = await parseJsonBody(req);
+      const email = String(body.email || "").trim().toLowerCase();
+      const code = String(body.code || "").replace(/\D/g, "").slice(0, 6);
+      if (!email || code.length !== 6) {
+        return sendJson(res, 400, { error: "Enter your email and the 6-digit code." });
+      }
+
+      const otpRow = await db.get(
+        `SELECT * FROM login_otps WHERE email = ? AND used = ? ORDER BY datetime(created_at) DESC LIMIT 1`,
+        email, db.bool(false)
+      );
+      if (!otpRow) return sendJson(res, 401, { error: "No active code found. Request a new OTP." });
+      if (Number(otpRow.attempts) >= 5) {
+        await db.run("UPDATE login_otps SET used = ? WHERE id = ?", db.bool(true), otpRow.id);
+        return sendJson(res, 429, { error: "Too many wrong attempts. Request a new OTP." });
+      }
+      if (new Date(otpRow.expires_at).getTime() < Date.now()) {
+        await db.run("UPDATE login_otps SET used = ? WHERE id = ?", db.bool(true), otpRow.id);
+        return sendJson(res, 401, { error: "This code expired. Request a new OTP." });
+      }
+
+      const expected = Buffer.from(otpRow.code_hash, "hex");
+      const actual = Buffer.from(crypto.createHash("sha256").update(`${email}:${code}`).digest("hex"), "hex");
+      const match = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+      if (!match) {
+        await db.run("UPDATE login_otps SET attempts = attempts + 1 WHERE id = ?", otpRow.id);
+        return sendJson(res, 401, { error: "Incorrect code. Please try again." });
+      }
+
+      await db.run("UPDATE login_otps SET used = ? WHERE id = ?", db.bool(true), otpRow.id);
+      const userRow = await db.get("SELECT * FROM users WHERE id = ?", otpRow.user_id);
+      const token = createSessionToken();
+      await db.run("INSERT INTO sessions (token, user_id) VALUES (?, ?)", token, userRow.id);
+      return sendJson(
+        res,
+        200,
+        { token, user: await buildMePayload(userRow) },
+        { "Set-Cookie": `connec_token=${token}; HttpOnly; SameSite=Lax; Path=/` }
       );
     }
 
