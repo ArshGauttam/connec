@@ -138,6 +138,8 @@ export function createDatabase(dbPath) {
   ensureColumn(db, "users", "invite_quota", "INTEGER NOT NULL DEFAULT 5");
   ensureColumn(db, "users", "organization", "TEXT");
   ensureColumn(db, "users", "share_org", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn(db, "users", "college", "TEXT");
+  ensureColumn(db, "users", "college_batch", "TEXT");
   ensureColumn(db, "intro_requests", "connector_note", "TEXT");
 
   seedIfEmpty(db);

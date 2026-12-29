@@ -67,6 +67,8 @@ export function createApiHandler(db) {
       const password = String(body.password || "");
       const batch = String(body.batch || "Batch '23").trim();
       const school = String(body.school || "DPS Pilot").trim();
+      const college = String(body.college || "").trim();
+      const collegeBatch = String(body.collegeBatch || "").trim();
       const role = String(body.role || "Alumni Member").trim();
       const organization = String(body.organization || "").trim();
       const shareOrg = db.bool(body.shareOrg);
@@ -107,10 +109,10 @@ export function createApiHandler(db) {
       const id = uid("usr");
       await db.run(
         `INSERT INTO users (
-          id, name, email, password_hash, phone_hash, school, batch, role,
+          id, name, email, password_hash, phone_hash, school, batch, college, college_batch, role,
           blind_title, organization, share_org, city, domain, is_alumni, skills_json, snoozed, invited_by, invite_quota
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 5)`,
-        id, name, email, hashPassword(password), phoneHash, school, batch, role,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 5)`,
+        id, name, email, hashPassword(password), phoneHash, school, batch, college || null, collegeBatch || null, role,
         role, organization || null, shareOrg, city, domain, db.bool(true),
         JSON.stringify(skills), db.bool(false), invite.created_by
       );
@@ -192,6 +194,9 @@ export function createApiHandler(db) {
     if (method === "PATCH" && p === "/api/me") {
       const body = await parseJsonBody(req);
       const role = body.role !== undefined ? String(body.role).trim() : me.role;
+      const school = body.school !== undefined ? String(body.school).trim() || me.school : me.school;
+      const college = body.college !== undefined ? String(body.college).trim() : (me.college || "");
+      const collegeBatch = body.collegeBatch !== undefined ? String(body.collegeBatch).trim() : (me.college_batch || "");
       const organization = body.organization !== undefined ? String(body.organization).trim() : (me.organization || "");
       const shareOrg = db.bool(body.shareOrg !== undefined ? body.shareOrg : me.share_org);
       const city = body.city !== undefined ? String(body.city).trim() : me.city;
@@ -205,9 +210,9 @@ export function createApiHandler(db) {
           : safeParseSkills(me.skills_json);
 
       await db.run(
-        `UPDATE users SET role = ?, blind_title = ?, organization = ?, share_org = ?, city = ?, domain = ?, snoozed = ?, skills_json = ?
+        `UPDATE users SET role = ?, blind_title = ?, school = ?, college = ?, college_batch = ?, organization = ?, share_org = ?, city = ?, domain = ?, snoozed = ?, skills_json = ?
          WHERE id = ?`,
-        role, role, organization || null, shareOrg, city, domain, snoozed, JSON.stringify(skills), me.id
+        role, role, school, college || null, collegeBatch || null, organization || null, shareOrg, city, domain, snoozed, JSON.stringify(skills), me.id
       );
 
       const updated = await db.get("SELECT * FROM users WHERE id = ?", me.id);

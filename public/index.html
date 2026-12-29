@@ -100,22 +100,26 @@
             <span>Phone number (kept private &amp; hashed)</span>
             <input id="suPhone" type="tel" placeholder="9876500001" />
           </label>
-          <div class="field">
-            <span>Institution type</span>
-            <div class="toggle-pair" id="instTypeToggle" style="max-width:none; margin-bottom:0;">
-              <button type="button" class="btn btn-primary btn-sm" data-inst-type="school">School</button>
-              <button type="button" class="btn btn-outline btn-sm" data-inst-type="college">College</button>
-            </div>
-          </div>
           <div class="form-grid-2">
             <label class="field">
-              <span id="suSchoolLabel">School name</span>
+              <span>School name</span>
               <input id="suSchool" list="schoolSuggestions" type="text" required placeholder="Search or type your school" />
               <datalist id="schoolSuggestions"></datalist>
             </label>
             <label class="field">
-              <span>Batch (1960–2026)</span>
+              <span>School batch (1960–2026)</span>
               <select id="suBatch"></select>
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>College / University <small class="muted">(optional)</small></span>
+              <input id="suCollege" list="collegeSuggestions" type="text" placeholder="Search or type your college" />
+              <datalist id="collegeSuggestions"></datalist>
+            </label>
+            <label class="field">
+              <span>College batch</span>
+              <select id="suCollegeBatch"></select>
             </label>
           </div>
           <div class="form-grid-2">
@@ -412,6 +416,20 @@
             <div class="paper-card">
               <h2 class="card-title" style="margin-bottom:12px;">Your details</h2>
               <form id="profileForm" class="stack-form">
+                <div class="form-grid-2">
+                  <label class="field">
+                    <span>School</span>
+                    <input id="profSchool" list="schoolSuggestions" type="text" required />
+                  </label>
+                  <label class="field">
+                    <span>College (optional)</span>
+                    <input id="profCollege" list="collegeSuggestions" type="text" placeholder="e.g. IIT Bombay" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>College batch (optional)</span>
+                  <select id="profCollegeBatch"></select>
+                </label>
                 <div class="form-grid-2">
                   <label class="field">
                     <span>Role</span>

@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS public.users (
   phone_hash TEXT UNIQUE,
   school TEXT NOT NULL DEFAULT 'DPS Pilot',
   batch TEXT NOT NULL,
+  college TEXT,
+  college_batch TEXT,
   role TEXT NOT NULL,
   blind_title TEXT NOT NULL,
   organization TEXT,

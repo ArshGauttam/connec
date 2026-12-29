@@ -26,6 +26,8 @@ export function mapUserPublic(row, viewerId = null) {
     email: row.email,
     school: row.school,
     batch: row.batch,
+    college: row.college || "",
+    collegeBatch: row.college_batch || "",
     role: row.role,
     blindTitle: row.blind_title,
     organization: canSeeOrg ? row.organization || "" : "",

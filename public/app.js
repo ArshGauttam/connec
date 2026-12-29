@@ -136,7 +136,6 @@
   ];
 
   let institutionsData = { schools: [], colleges: [] };
-  let activeInstType = "school";
 
   async function loadInstitutions() {
     try {
@@ -145,46 +144,29 @@
     } catch {
       // fallback keeps free-text input working offline
     }
-    applyInstitutionList();
-  }
-
-  function applyInstitutionList() {
-    const dl = document.getElementById("schoolSuggestions");
-    const lbl = document.getElementById("suSchoolLabel");
-    const inp = document.getElementById("suSchool");
-    if (!dl) return;
-    const list = activeInstType === "college" ? institutionsData.colleges : institutionsData.schools;
-    if (lbl) lbl.textContent = activeInstType === "college" ? "College / University" : "School name";
-    if (inp) inp.placeholder = activeInstType === "college" ? "Search or type your college (e.g. IIT Bombay)" : "Search or type your school (e.g. DPS R.K. Puram)";
-    dl.innerHTML = (list || []).map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
-  }
-
-  const instToggle = document.getElementById("instTypeToggle");
-  if (instToggle) {
-    instToggle.onclick = (e) => {
-      const btn = e.target.closest("[data-inst-type]");
-      if (!btn) return;
-      activeInstType = btn.dataset.instType;
-      instToggle.querySelectorAll("[data-inst-type]").forEach((b) => {
-        b.className = b === btn ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm";
-      });
-      const inp = document.getElementById("suSchool");
-      if (inp) inp.value = "";
-      applyInstitutionList();
-    };
+    const sDl = document.getElementById("schoolSuggestions");
+    if (sDl) sDl.innerHTML = (institutionsData.schools || []).map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
+    const cDl = document.getElementById("collegeSuggestions");
+    if (cDl) cDl.innerHTML = (institutionsData.colleges || []).map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
   }
 
   function populateSignupPickers() {
     loadInstitutions();
     // Batches from 2026 down to 1960
     const batchSel = document.getElementById("suBatch");
-    if (batchSel) {
-      const years = [];
-      for (let y = 2026; y >= 1960; y--) {
-        years.push(`<option value="Batch ${y}" ${y === 2020 ? "selected" : ""}>Batch ${y}</option>`);
-      }
-      batchSel.innerHTML = years.join("");
+    const cBatchSel = document.getElementById("suCollegeBatch");
+    const pBatchSel = document.getElementById("profCollegeBatch");
+    const years = [];
+    for (let y = 2026; y >= 1960; y--) {
+      years.push(`<option value="Batch ${y}" ${y === 2020 ? "selected" : ""}>Batch ${y}</option>`);
     }
+    const yearsOptional = [`<option value="">None / Skip</option>`];
+    for (let y = 2026; y >= 1960; y--) {
+      yearsOptional.push(`<option value="Batch ${y}">Batch ${y}</option>`);
+    }
+    if (batchSel) batchSel.innerHTML = years.join("");
+    if (cBatchSel) cBatchSel.innerHTML = yearsOptional.join("");
+    if (pBatchSel) pBatchSel.innerHTML = yearsOptional.join("");
 
     // Current Role grouped dropdown + custom option
     const roleSel = document.getElementById("suRole");
@@ -430,7 +412,9 @@
     if (avatarEl) {
       avatarEl.textContent = initials;
       document.getElementById("profileName").textContent = currentUser.name;
-      document.getElementById("profileBatchBadge").textContent = `${currentUser.school} · ${currentUser.batch}`;
+      const eduParts = [`${currentUser.school} · ${currentUser.batch}`];
+      if (currentUser.college) eduParts.push(`${currentUser.college}${currentUser.collegeBatch ? ` · ${currentUser.collegeBatch}` : ""}`);
+      document.getElementById("profileBatchBadge").textContent = eduParts.join("  |  ");
       const orgLine = currentUser.organization ? ` at ${currentUser.organization}${currentUser.shareOrg ? "" : " (Private)"}` : "";
       document.getElementById("profileHeadline").textContent = `${currentUser.role}${orgLine} · ${currentUser.city} · ${currentUser.domain}`;
       document.getElementById("profileStats").innerHTML = `
@@ -441,6 +425,12 @@
       `;
     }
 
+    const ps = document.getElementById("profSchool");
+    if (ps) ps.value = currentUser.school || "";
+    const pc = document.getElementById("profCollege");
+    if (pc) pc.value = currentUser.college || "";
+    const pcb = document.getElementById("profCollegeBatch");
+    if (pcb) pcb.value = currentUser.collegeBatch || "";
     document.getElementById("profRole").value = currentUser.role;
     document.getElementById("profOrg").value = currentUser.organization || "";
     document.getElementById("profShareOrg").checked = Boolean(currentUser.shareOrg);
@@ -1297,6 +1287,8 @@
         body: JSON.stringify({
           inviteCode: document.getElementById("suInviteCode").value.trim(),
           school: document.getElementById("suSchool").value.trim() || "DPS Pilot",
+          college: document.getElementById("suCollege").value.trim(),
+          collegeBatch: document.getElementById("suCollegeBatch").value,
           name: document.getElementById("suName").value,
           batch: document.getElementById("suBatch").value,
           email: document.getElementById("suEmail").value,
@@ -1835,6 +1827,9 @@
       const { user } = await api("/api/me", {
         method: "PATCH",
         body: JSON.stringify({
+          school: document.getElementById("profSchool").value.trim(),
+          college: document.getElementById("profCollege").value.trim(),
+          collegeBatch: document.getElementById("profCollegeBatch").value,
           role: document.getElementById("profRole").value,
           organization: document.getElementById("profOrg").value.trim(),
           shareOrg: document.getElementById("profShareOrg").checked,
