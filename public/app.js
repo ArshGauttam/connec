@@ -1174,6 +1174,85 @@
       document.getElementById("demoAccountsPanel").classList.toggle("hidden");
     };
   }
+  // Playful 5-Step Signup Wizard
+  let wizStep = 1;
+  const WIZ_TOTAL = 5;
+
+  function setWizStep(step) {
+    wizStep = Math.max(1, Math.min(WIZ_TOTAL, step));
+    document.querySelectorAll(".wiz-step").forEach((el) => {
+      el.classList.toggle("hidden", Number(el.dataset.wizStep) !== wizStep);
+    });
+    const segs = document.querySelectorAll("#wizProgress .wp-seg");
+    segs.forEach((seg, idx) => seg.classList.toggle("active", idx < wizStep));
+    const lbl = document.getElementById("wizStepLabel");
+    if (lbl) lbl.textContent = `Step ${wizStep} of ${WIZ_TOTAL}`;
+    const nextBtn = document.getElementById("wizNextBtn");
+    const submitBtn = document.getElementById("wizSubmitBtn");
+    if (nextBtn && submitBtn) {
+      nextBtn.classList.toggle("hidden", wizStep === WIZ_TOTAL);
+      submitBtn.classList.toggle("hidden", wizStep !== WIZ_TOTAL);
+    }
+    const errEl = document.getElementById("signupError");
+    if (errEl) errEl.classList.add("hidden");
+  }
+
+  function validateWizStep(step) {
+    const errEl = document.getElementById("signupError");
+    const fail = (msg) => {
+      errEl.textContent = msg;
+      errEl.classList.remove("hidden");
+      return false;
+    };
+    if (step === 1) {
+      if (!document.getElementById("suInviteCode").value.trim()) {
+        return fail("Enter your invite code to continue.");
+      }
+    } else if (step === 2) {
+      if (!document.getElementById("suName").value.trim()) return fail("What should we call you? Enter your full name.");
+      if (!document.getElementById("suCity").value.trim()) return fail("Add your city so friends can find you.");
+      if (!document.getElementById("suEmail").value.trim()) return fail("Enter a valid email address.");
+      if (document.getElementById("suPassword").value.length < 6) return fail("Choose a password with at least 6 characters.");
+    } else if (step === 3) {
+      if (!document.getElementById("suSchool").value.trim()) return fail("Add your school name.");
+      if (!document.getElementById("suBatch").value) return fail("Pick your school batch.");
+      if (!document.getElementById("suCollege").value.trim()) return fail("Add your college or university.");
+      if (!document.getElementById("suCollegeBatch").value) return fail("Pick your college batch.");
+    }
+    errEl.classList.add("hidden");
+    return true;
+  }
+
+  const wizNextBtn = document.getElementById("wizNextBtn");
+  if (wizNextBtn) {
+    wizNextBtn.onclick = () => {
+      if (validateWizStep(wizStep)) setWizStep(wizStep + 1);
+    };
+  }
+  const wizBackBtn = document.getElementById("wizBackBtn");
+  if (wizBackBtn) {
+    wizBackBtn.onclick = () => {
+      if (wizStep > 1) return setWizStep(wizStep - 1);
+      document.getElementById("signupForm").classList.add("hidden");
+      document.getElementById("loginForm").classList.remove("hidden");
+    };
+  }
+  const wizQuickTags = document.getElementById("wizQuickTags");
+  if (wizQuickTags) {
+    wizQuickTags.onclick = (e) => {
+      const btn = e.target.closest("[data-wiz-tag]");
+      if (!btn) return;
+      const inp = document.getElementById("suSkills");
+      const tag = btn.dataset.wizTag;
+      const parts = inp.value.split(",").map((s) => s.trim()).filter(Boolean);
+      if (!parts.includes(tag)) {
+        parts.push(tag);
+        inp.value = parts.join(", ");
+      }
+      btn.classList.add("active");
+    };
+  }
+
   document.getElementById("showLoginBtn").onclick = () => {
     document.getElementById("loginForm").classList.remove("hidden");
     document.getElementById("signupForm").classList.add("hidden");
@@ -1185,6 +1264,7 @@
     document.getElementById("resetForm")?.classList.add("hidden");
     const dp = document.getElementById("demoAccountsPanel");
     if (dp) dp.classList.add("hidden");
+    setWizStep(document.getElementById("suInviteCode").value.trim() ? 2 : 1);
   };
   const showOtpBtn = document.getElementById("showOtpBtn");
   const otpForm = document.getElementById("otpForm");
@@ -2150,6 +2230,7 @@
   if (urlInvite && !token) {
     document.getElementById("suInviteCode").value = urlInvite.toUpperCase();
     document.getElementById("showSignupBtn").click();
+    setWizStep(2);
   }
 
   // PWA Service Worker & Install Prompt

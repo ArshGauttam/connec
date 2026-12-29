@@ -121,6 +121,50 @@ code {
   align-items: center;
   gap: 8px;
 }
+
+/* Playful 5-Step Signup Wizard */
+.wizard-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.wizard-progress {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.wp-seg {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.14);
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+.wp-seg.active {
+  background: var(--ink);
+}
+.wiz-step {
+  display: grid;
+  gap: 12px;
+  animation: wizSlide 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wiz-title {
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-top: 2px;
+}
+.wiz-sub {
+  font-size: 14px;
+  color: var(--graphite);
+  margin-top: -6px;
+  margin-bottom: 4px;
+}
+@keyframes wizSlide {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
 .back-link {
   appearance: none;
   border: none;

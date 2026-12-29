@@ -113,100 +113,145 @@
           <div id="demoAccountGrid" class="demo-grid"></div>
         </div>
 
-        <form id="signupForm" class="auth-form hidden">
-          <div class="signup-head">
-            <button type="button" id="showLoginBtn" class="back-link">← Back to sign in</button>
-            <span class="muted">Invite-only alumni network</span>
+        <form id="signupForm" class="auth-form hidden" novalidate>
+          <div class="wizard-top">
+            <button type="button" id="wizBackBtn" class="back-link">← Back</button>
+            <span id="wizStepLabel" class="muted" style="font-weight:700;">Step 1 of 5</span>
           </div>
-          <h2>Join with an invite</h2>
+          <div class="wizard-progress" id="wizProgress" aria-hidden="true">
+            <span class="wp-seg active"></span>
+            <span class="wp-seg"></span>
+            <span class="wp-seg"></span>
+            <span class="wp-seg"></span>
+            <span class="wp-seg"></span>
+          </div>
 
-          <label class="field">
-            <span>Invite code</span>
-            <input id="suInviteCode" type="text" required placeholder="e.g. DPS-FOUNDER-1" style="text-transform:uppercase; font-weight:700;" />
-          </label>
-          <div class="form-grid-2">
+          <!-- Step 1: Invite -->
+          <div class="wiz-step active" data-wiz-step="1">
+            <h2 class="wiz-title">Who invited you?</h2>
+            <p class="wiz-sub">Your invite connects you to them on day one.</p>
             <label class="field">
-              <span>Full name</span>
-              <input id="suName" type="text" required placeholder="Riya Kapoor" />
-            </label>
-            <label class="field">
-              <span>City</span>
-              <input id="suCity" type="text" required value="Mumbai" />
+              <span>Invite code</span>
+              <input id="suInviteCode" type="text" required placeholder="e.g. DPS-FOUNDER-1" style="text-transform:uppercase; font-weight:800; letter-spacing:0.06em; font-size:17px;" />
             </label>
           </div>
-          <div class="form-grid-2">
+
+          <!-- Step 2: Basics -->
+          <div class="wiz-step hidden" data-wiz-step="2">
+            <h2 class="wiz-title">Nice to meet you.</h2>
+            <p class="wiz-sub">So your classmates know it’s really you.</p>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>Full name</span>
+                <input id="suName" type="text" required placeholder="Riya Kapoor" />
+              </label>
+              <label class="field">
+                <span>City</span>
+                <input id="suCity" type="text" required value="Mumbai" />
+              </label>
+            </div>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>Email</span>
+                <input id="suEmail" type="email" required placeholder="riya@alumni.edu" />
+              </label>
+              <label class="field">
+                <span>Password (6+ chars)</span>
+                <div class="pw-wrap">
+                  <input id="suPassword" type="password" minlength="6" required placeholder="Min 6 characters" />
+                  <button type="button" class="pw-toggle" data-toggle-pw="suPassword" aria-label="Show password">Show</button>
+                </div>
+              </label>
+            </div>
             <label class="field">
-              <span>Email</span>
-              <input id="suEmail" type="email" required placeholder="riya@alumni.edu" />
-            </label>
-            <label class="field">
-              <span>Password (6+ chars)</span>
-              <div class="pw-wrap">
-                <input id="suPassword" type="password" minlength="6" required placeholder="Min 6 characters" />
-                <button type="button" class="pw-toggle" data-toggle-pw="suPassword" aria-label="Show password">Show</button>
-              </div>
-            </label>
-          </div>
-          <label class="field">
-            <span>Phone number (kept private &amp; hashed)</span>
-            <input id="suPhone" type="tel" placeholder="9876500001" />
-          </label>
-          <div class="form-grid-2">
-            <label class="field">
-              <span>School name</span>
-              <input id="suSchool" list="schoolSuggestions" type="text" required placeholder="Search or type your school" />
-              <datalist id="schoolSuggestions"></datalist>
-            </label>
-            <label class="field">
-              <span>School batch (1960–2026)</span>
-              <select id="suBatch"></select>
-            </label>
-          </div>
-          <div class="form-grid-2">
-            <label class="field">
-              <span>College / University</span>
-              <input id="suCollege" list="collegeSuggestions" type="text" required placeholder="Search or type your college" />
-              <datalist id="collegeSuggestions"></datalist>
-            </label>
-            <label class="field">
-              <span>College batch (1960–2026)</span>
-              <select id="suCollegeBatch" required></select>
+              <span>Phone number (hashed privately)</span>
+              <input id="suPhone" type="tel" placeholder="9876500001" />
             </label>
           </div>
-          <div class="form-grid-2">
-            <label class="field">
-              <span>Current role</span>
-              <select id="suRole"></select>
+
+          <!-- Step 3: School & College -->
+          <div class="wiz-step hidden" data-wiz-step="3">
+            <h2 class="wiz-title">Where did your story start?</h2>
+            <p class="wiz-sub">School and college double your warm-intro reach.</p>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>School name</span>
+                <input id="suSchool" list="schoolSuggestions" type="text" required placeholder="Search or type your school" />
+                <datalist id="schoolSuggestions"></datalist>
+              </label>
+              <label class="field">
+                <span>School batch (1960–2026)</span>
+                <select id="suBatch" required></select>
+              </label>
+            </div>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>College / University</span>
+                <input id="suCollege" list="collegeSuggestions" type="text" required placeholder="Search or type your college" />
+                <datalist id="collegeSuggestions"></datalist>
+              </label>
+              <label class="field">
+                <span>College batch (1960–2026)</span>
+                <select id="suCollegeBatch" required></select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Step 4: Role & Industry -->
+          <div class="wiz-step hidden" data-wiz-step="4">
+            <h2 class="wiz-title">What do you do today?</h2>
+            <p class="wiz-sub">Share your organization only if you want to.</p>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>Current role</span>
+                <select id="suRole"></select>
+              </label>
+              <label class="field">
+                <span>Industry</span>
+                <select id="suDomain"></select>
+              </label>
+            </div>
+            <label id="suCustomRoleWrap" class="field hidden">
+              <span>Custom role title</span>
+              <input id="suCustomRole" type="text" placeholder="e.g. Textile Mill Owner" />
+            </label>
+            <label id="suCustomDomainWrap" class="field hidden">
+              <span>Custom industry name</span>
+              <input id="suCustomDomain" type="text" placeholder="e.g. Aerospace, Gaming" />
             </label>
             <label class="field">
-              <span>Industry</span>
-              <select id="suDomain"></select>
+              <span>Company or organization (optional)</span>
+              <input id="suOrg" type="text" placeholder="e.g. Studio Loom" />
+            </label>
+            <label class="check-row">
+              <input id="suShareOrg" type="checkbox" checked />
+              <span>Share my organization with my network</span>
             </label>
           </div>
-          <label class="field">
-            <span>Company or organization (optional)</span>
-            <input id="suOrg" type="text" placeholder="e.g. Studio Loom" />
-          </label>
-          <label class="check-row">
-            <input id="suShareOrg" type="checkbox" checked />
-            <span>Share my organization with my network</span>
-          </label>
-          <label id="suCustomRoleWrap" class="field hidden">
-            <span>Custom role title</span>
-            <input id="suCustomRole" type="text" placeholder="e.g. Textile Mill Owner" />
-          </label>
-          <label id="suCustomDomainWrap" class="field hidden">
-            <span>Custom industry name</span>
-            <input id="suCustomDomain" type="text" placeholder="e.g. Aerospace, Gaming" />
-          </label>
-          <div class="field">
-            <span>I can help with</span>
-            <input id="suSkills" type="text" autocomplete="off" placeholder="Start typing (e.g. fabric supplier, funding, legal)..." />
-            <div id="suSkillSuggestions" class="type-suggestions hidden"></div>
-            <small class="muted">Separate multiple areas with commas.</small>
+
+          <!-- Step 5: How you can help -->
+          <div class="wiz-step hidden" data-wiz-step="5">
+            <h2 class="wiz-title">How can you help?</h2>
+            <p class="wiz-sub">You might be the exact person someone is stuck looking for.</p>
+            <div class="field">
+              <span>I can help with</span>
+              <input id="suSkills" type="text" autocomplete="off" placeholder="Start typing (e.g. fabric supplier, funding, legal)..." />
+              <div id="suSkillSuggestions" class="type-suggestions hidden"></div>
+            </div>
+            <div class="chips" id="wizQuickTags">
+              <button type="button" class="chip" data-wiz-tag="mentorship">mentorship</button>
+              <button type="button" class="chip" data-wiz-tag="hiring">hiring</button>
+              <button type="button" class="chip" data-wiz-tag="clothing brand">clothing brand</button>
+              <button type="button" class="chip" data-wiz-tag="seed funding">seed funding</button>
+              <button type="button" class="chip" data-wiz-tag="legal / contracts">legal</button>
+              <button type="button" class="chip" data-wiz-tag="d2c marketing">d2c marketing</button>
+            </div>
           </div>
+
           <div id="signupError" class="form-error hidden"></div>
-          <button type="submit" class="btn btn-primary btn-block">Create account</button>
+          <button type="button" id="wizNextBtn" class="btn btn-primary btn-block">Continue</button>
+          <button type="submit" id="wizSubmitBtn" class="btn btn-primary btn-block hidden">Join connec →</button>
+          <button type="button" id="showLoginBtn" class="hidden"></button>
         </form>
       </div>
     </div>
