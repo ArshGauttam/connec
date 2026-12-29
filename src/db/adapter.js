@@ -1,5 +1,9 @@
-import { createDatabase } from "./db.js";
+import { createDatabase } from "./sqlite.js";
 
+/**
+ * Translates minor SQLite idioms into PostgreSQL syntax so both
+ * local SQLite and production Supabase Postgres share the same queries.
+ */
 function toPgSql(sql) {
   let out = sql
     .replace(/datetime\('now',\s*'-7 days'\)/gi, "NOW() - INTERVAL '7 days'")
@@ -16,12 +20,15 @@ function toPgSql(sql) {
     out = out.replace(/^\s*INSERT\s+OR\s+IGNORE\s+INTO/i, "INSERT INTO") + " ON CONFLICT DO NOTHING";
   }
 
-  // Convert ? placeholders to $1, $2, ...
   let idx = 0;
-  out = out.replace(/\?/g, () => `$${++idx}`);
-  return out;
+  return out.replace(/\?/g, () => `$${++idx}`);
 }
 
+/**
+ * Unified async database adapter.
+ * - Uses Supabase Postgres (`pg`) when DATABASE_URL is set.
+ * - Falls back to built-in `node:sqlite` for zero-config local dev and tests.
+ */
 export async function createDbAdapter(sqlitePath) {
   const databaseUrl = process.env.DATABASE_URL;
 
@@ -37,9 +44,7 @@ export async function createDbAdapter(sqlitePath) {
 
     return {
       isPg: true,
-      bool(val) {
-        return Boolean(val);
-      },
+      bool: (val) => Boolean(val),
       async get(sql, ...params) {
         const res = await pool.query(toPgSql(sql), params);
         return res.rows[0] || undefined;
@@ -58,13 +63,10 @@ export async function createDbAdapter(sqlitePath) {
     };
   }
 
-  // Default zero-config local / test driver (built-in node:sqlite)
   const raw = createDatabase(sqlitePath);
   return {
     isPg: false,
-    bool(val) {
-      return val ? 1 : 0;
-    },
+    bool: (val) => (val ? 1 : 0),
     async get(sql, ...params) {
       return raw.prepare(sql).get(...params);
     },

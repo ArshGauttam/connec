@@ -2,10 +2,12 @@
   "name": "connec-alumni-mvp",
   "version": "1.0.0",
   "private": true,
-  "description": "Full-stack MVP for Connec — privacy-safe warm-intro network for school alumni (zero external dependencies, Node.js 24 + built-in SQLite).",
+  "description": "Invite-only, privacy-safe warm-intro web app & PWA for school alumni (Node.js 24, SQLite local / Supabase Postgres prod).",
   "type": "module",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
     "test": "node --test tests/api.test.js"
   },
   "engines": {

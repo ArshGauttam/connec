@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createApp } from "../server.js";
+import { createApp } from "../src/server.js";
 
 async function startTestServer() {
   const { server, db } = await createApp(":memory:");

@@ -2,7 +2,8 @@ FROM node:24-alpine
 
 WORKDIR /app
 
-COPY package.json server.js db.js db-adapter.js auth.js ./
+COPY package.json ./
+COPY src ./src
 COPY public ./public
 
 RUN npm install --omit=dev && mkdir -p /data
@@ -15,4 +16,4 @@ ENV CONNEC_DB_PATH=/data/connec.db
 VOLUME ["/data"]
 EXPOSE 3000
 
-CMD ["node", "server.js"]
+CMD ["node", "src/server.js"]

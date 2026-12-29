@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
-import { hashPassword, hashPhone } from "./auth.js";
+import { hashPassword, hashPhone } from "../lib/auth.js";
 
 export function createDatabase(dbPath) {
   const targetPath = dbPath || path.join(process.cwd(), "data", "connec.db");

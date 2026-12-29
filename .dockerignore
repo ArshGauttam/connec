@@ -1,6 +1,8 @@
 data/
 tests/
+docs/
+supabase/
 .git/
 *.log
-PRD.md
-DEPLOY.md
+.env
+README.md
