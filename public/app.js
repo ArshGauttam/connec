@@ -243,7 +243,6 @@
   const needsCache = new Map();
   const introCache = new Map();
   let activeChatIntro = null;
-  let demoMode = true;
   let lastPowerMap = [];
   let lastBatchRank = null;
   let lastShareText = "";
@@ -283,39 +282,9 @@
     return `<div class="pair-badge" aria-hidden="true"><span class="pb-you">Y</span><span class="pb-other">${ch}</span></div>`;
   }
 
-  async function loadConfig() {
-    try {
-      const cfg = await api("/api/config");
-      demoMode = Boolean(cfg.demoMode);
-    } catch {
-      demoMode = false;
-    }
-    const toggleBtn = document.getElementById("toggleDemoBtn");
-    if (toggleBtn) toggleBtn.classList.toggle("hidden", !demoMode);
-    const headerSel = document.getElementById("headerRoleSelect");
-    if (headerSel) headerSel.classList.toggle("hidden", !demoMode);
-  }
-
-  async function loadDemoAccounts() {
-    if (!demoMode) return;
-    try {
-      const { accounts } = await api("/api/demo-accounts");
-      const grid = document.getElementById("demoAccountGrid");
-      grid.innerHTML = accounts
-        .map(
-          (a) =>
-            `<button type="button" class="demo-chip" data-email="${escapeHtml(a.email)}">${escapeHtml(a.name.split(" ")[0])} (${escapeHtml(a.isAlumni ? a.batch : "External")})</button>`
-        )
-        .join("");
-    } catch (_) {
-      // ignore
-    }
-  }
-
   function showAuth() {
     document.getElementById("authView").classList.remove("hidden");
     document.getElementById("appView").classList.add("hidden");
-    loadDemoAccounts();
   }
 
   function showApp() {
@@ -323,40 +292,7 @@
     document.getElementById("appView").classList.remove("hidden");
   }
 
-  async function populateHeaderSwitcher() {
-    const sel = document.getElementById("headerRoleSelect");
-    if (!sel) return;
-    if (!demoMode) {
-      sel.classList.add("hidden");
-      return;
-    }
-    try {
-      const { accounts } = await api("/api/demo-accounts");
-      const alumni = accounts.filter((a) => a.isAlumni);
-      const external = accounts.filter((a) => !a.isAlumni);
-      sel.innerHTML =
-        `<optgroup label="Alumni (${alumni.length})">` +
-        alumni
-          .map(
-            (a) =>
-              `<option value="${escapeHtml(a.email)}" ${currentUser && currentUser.id === a.id ? "selected" : ""}>${escapeHtml(a.name)} (${escapeHtml(a.batch)})</option>`
-          )
-          .join("") +
-        `</optgroup><optgroup label="External Experts (${external.length})">` +
-        external
-          .map(
-            (a) =>
-              `<option value="${escapeHtml(a.email)}" ${currentUser && currentUser.id === a.id ? "selected" : ""}>${escapeHtml(a.name)} (External)</option>`
-          )
-          .join("") +
-        `</optgroup>`;
-    } catch (_) {
-      // ignore
-    }
-  }
-
   async function bootstrap() {
-    await loadConfig();
     if (!token) return showAuth();
     try {
       const { user } = await api("/api/me");
@@ -364,7 +300,6 @@
       selectedNodeId = user.id;
       showApp();
       renderHeader();
-      populateHeaderSwitcher();
       renderChips();
       document.getElementById("searchInput").value = searchQuery;
       await refreshAll();
@@ -635,9 +570,8 @@
             actionHtml = `<button class="btn btn-ghost btn-sm" data-goto-inbox="1">Offered · View in Inbox →</button>`;
           } else {
             actionHtml = `
-              <button class="btn btn-primary btn-sm" data-offer-need-id="${escapeHtml(n.id)}">Offer to Help</button>
-              <button class="btn btn-ghost btn-sm" data-recommend-need-id="${escapeHtml(n.id)}">Recommend Someone</button>
-              <button class="btn btn-ghost btn-sm" data-switch-user-id="${escapeHtml(n.userId)}">Switch to Author →</button>`;
+              <button class="btn btn-primary btn-sm" data-offer-need-id="${escapeHtml(n.id)}">Offer to help</button>
+              <button class="btn btn-outline btn-sm" data-recommend-need-id="${escapeHtml(n.id)}">Recommend someone</button>`;
           }
         }
 
@@ -693,9 +627,7 @@
               <button class="btn btn-primary btn-sm" data-intro-act="approve_connector" data-id="${intro.id}">Approve &amp; Forward (+10 pts)</button>
               <button class="btn btn-danger btn-sm" data-intro-act="decline" data-id="${intro.id}">Quiet Decline</button>`;
           } else {
-            actions = `
-              <span class="muted">Waiting for <strong>${escapeHtml(intro.connector.name)}</strong> to approve.</span>
-              <button class="btn btn-ghost btn-sm" data-switch-user-id="${escapeHtml(intro.connector.id)}">Switch to ${escapeHtml(intro.connector.name.split(" ")[0])} →</button>`;
+            actions = `<span class="muted">Waiting for <strong>${escapeHtml(intro.connector.name)}</strong> to approve.</span>`;
           }
         } else if (intro.status === "pending_target") {
           if (intro.myRole === "target") {
@@ -703,9 +635,7 @@
               <button class="btn btn-amber btn-sm" data-intro-act="accept_target" data-id="${intro.id}">Accept Intro (Unlock Identity)</button>
               <button class="btn btn-danger btn-sm" data-intro-act="decline" data-id="${intro.id}">Pass</button>`;
           } else {
-            actions = `
-              <span class="muted">Waiting for Layer 2 target to opt in.</span>
-              <button class="btn btn-ghost btn-sm" data-switch-user-id="${escapeHtml(intro.target.id)}">Switch to L2 Target →</button>`;
+            actions = `<span class="muted">Waiting for Layer 2 target to opt in.</span>`;
           }
         } else if (intro.status === "accepted") {
           const waText = `Hi ${intro.target.displayName}, ${intro.connector.name} introduced us via Connec regarding: ${intro.goal}`;
@@ -716,9 +646,7 @@
           if (intro.myRole === "requester") {
             actions = `${chatBtns}<button class="btn btn-primary btn-sm" data-intro-act="rate_helpful" data-id="${intro.id}">Mark Helpful (+40 / +20)</button>`;
           } else {
-            actions = `
-              ${chatBtns}
-              <button class="btn btn-ghost btn-sm" data-switch-user-id="${escapeHtml(intro.requester.id)}">Switch to ${escapeHtml(intro.requester.name.split(" ")[0])} →</button>`;
+            actions = `${chatBtns}<span class="badge badge-l1">Unlocked! Waiting for requester feedback.</span>`;
           }
         } else if (intro.status === "completed") {
           const waText = `Hi ${intro.target.displayName}, following up from our Connec intro via ${intro.connector.name}!`;
@@ -1168,12 +1096,6 @@
   }
 
   // ---------- Event Handlers ----------
-  const toggleDemoBtn = document.getElementById("toggleDemoBtn");
-  if (toggleDemoBtn) {
-    toggleDemoBtn.onclick = () => {
-      document.getElementById("demoAccountsPanel").classList.toggle("hidden");
-    };
-  }
   // Playful 5-Step Signup Wizard
   let wizStep = 1;
   const WIZ_TOTAL = 5;
@@ -1262,8 +1184,6 @@
     document.getElementById("signupForm").classList.remove("hidden");
     document.getElementById("loginForm").classList.add("hidden");
     document.getElementById("resetForm")?.classList.add("hidden");
-    const dp = document.getElementById("demoAccountsPanel");
-    if (dp) dp.classList.add("hidden");
     setWizStep(document.getElementById("suInviteCode").value.trim() ? 2 : 1);
   };
   const showOtpBtn = document.getElementById("showOtpBtn");
@@ -1276,7 +1196,6 @@
       document.getElementById("loginForm").classList.add("hidden");
       document.getElementById("signupForm").classList.add("hidden");
       document.getElementById("resetForm")?.classList.add("hidden");
-      document.getElementById("demoAccountsPanel")?.classList.add("hidden");
       otpForm.classList.remove("hidden");
       document.getElementById("otpStep2").classList.add("hidden");
       document.getElementById("otpResendBtn").classList.add("hidden");
@@ -1351,7 +1270,6 @@
       document.getElementById("loginForm").classList.add("hidden");
       document.getElementById("signupForm").classList.add("hidden");
       document.getElementById("resetForm").classList.remove("hidden");
-      document.getElementById("demoAccountsPanel")?.classList.add("hidden");
     };
   }
   const backFromResetBtn = document.getElementById("backFromResetBtn");
@@ -1465,14 +1383,6 @@
     }
   };
 
-  document.getElementById("demoAccountGrid").onclick = async (e) => {
-    const btn = e.target.closest("[data-email]");
-    if (!btn) return;
-    document.getElementById("loginEmail").value = btn.dataset.email;
-    document.getElementById("loginPassword").value = "connec123";
-    document.getElementById("loginForm").requestSubmit();
-  };
-
   const suSkillsInput = document.getElementById("suSkills");
   const suSkillSuggestions = document.getElementById("suSkillSuggestions");
   if (suSkillsInput && suSkillSuggestions) {
@@ -1535,23 +1445,6 @@
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove("hidden");
-    }
-  };
-
-  document.getElementById("headerRoleSelect").onchange = async (e) => {
-    const email = e.target.value;
-    try {
-      const data = await api("/api/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password: "connec123" }),
-      });
-      token = data.token;
-      localStorage.setItem(TOKEN_KEY, token);
-      toast(`Switched to ${data.user.name} (${data.user.batch})`);
-      await bootstrap();
-    } catch {
-      toast("That account uses a custom password. Please Sign Out to log in.");
-      populateHeaderSwitcher();
     }
   };
 

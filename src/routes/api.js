@@ -38,24 +38,7 @@ export function createApiHandler(db) {
     }
 
     if (method === "GET" && p === "/api/config") {
-      return sendJson(res, 200, { demoMode: !IS_PROD });
-    }
-
-    if (method === "GET" && p === "/api/demo-accounts") {
-      if (IS_PROD) return sendJson(res, 200, { accounts: [] });
-      const rows = await db.all(
-        "SELECT id, name, email, batch, role, is_alumni FROM users ORDER BY is_alumni DESC, batch ASC, name ASC"
-      );
-      return sendJson(res, 200, {
-        accounts: rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          email: r.email,
-          batch: r.batch,
-          role: r.role,
-          isAlumni: Boolean(r.is_alumni),
-        })),
-      });
+      return sendJson(res, 200, { mode: IS_PROD ? "production" : "development" });
     }
 
     // ------------------------------------------------------------------

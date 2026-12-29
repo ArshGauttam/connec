@@ -56,7 +56,6 @@
           <button type="button" id="showOtpBtn" class="btn btn-outline btn-block">Sign in with 6-digit OTP</button>
           <button type="button" id="showResetBtn" class="back-link" style="justify-self:center; margin:2px 0;">Forgot password?</button>
           <button type="button" id="showSignupBtn" class="btn btn-outline btn-block">Join with an invite code</button>
-          <button type="button" id="toggleDemoBtn" class="btn btn-mist btn-block hidden">Try a demo account</button>
         </form>
 
         <form id="otpForm" class="auth-form hidden">
@@ -107,11 +106,6 @@
           <div id="resetError" class="form-error hidden"></div>
           <button type="submit" class="btn btn-primary btn-block">Update password</button>
         </form>
-
-        <div class="demo-box hidden" id="demoAccountsPanel">
-          <div class="demo-title">Demo accounts (password: <code>connec123</code>)</div>
-          <div id="demoAccountGrid" class="demo-grid"></div>
-        </div>
 
         <form id="signupForm" class="auth-form hidden" novalidate>
           <div class="wizard-top">
@@ -287,7 +281,6 @@
 
       <div class="sidebar-foot">
         <div id="sidebarUserInfo" class="sidebar-user"></div>
-        <select id="headerRoleSelect" class="header-switcher hidden" aria-label="Switch demo profile"></select>
       </div>
     </aside>
 
